@@ -468,6 +468,10 @@
                         <i class="fa-solid fa-download text-indigo-600"></i>
                         <span>Download Excel Template</span>
                     </button>
+                    <button onclick="resetDefaultVocabulary()" class="px-4 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold transition flex items-center gap-2" title="Reset to default vocabulary list">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Reset Default</span>
+                    </button>
                 </div>
 
                 <!-- Drag & Drop / File Upload Box -->
@@ -695,6 +699,7 @@
         ];
 
         let allVocabulary = [...DEFAULT_VOCABULARY];
+        let activeModuleTitle = "Workplace Vocabulary";
         let activeWordList = [...allVocabulary];
         let currentIndex = 0;
         let totalScore = 0;
@@ -702,6 +707,78 @@
 
         const unfamiliarSet = new Set();
         const masteredSet = new Set();
+
+        const STORAGE_KEYS = {
+            VOCAB: 'ess_saved_vocabulary_v1',
+            VOCAB_TITLE: 'ess_saved_vocab_title_v1',
+            PHRASES: 'ess_saved_phrases_v1',
+            PHRASES_TITLE: 'ess_saved_phrases_title_v1',
+            UNFAMILIAR: 'ess_saved_unfamiliar_v1',
+            MASTERED: 'ess_saved_mastered_v1',
+            SCORE: 'ess_saved_score_v1'
+        };
+
+        function saveAppState() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.VOCAB, JSON.stringify(allVocabulary));
+                localStorage.setItem(STORAGE_KEYS.VOCAB_TITLE, activeModuleTitle);
+                localStorage.setItem(STORAGE_KEYS.PHRASES, JSON.stringify(builderPhrases));
+                localStorage.setItem(STORAGE_KEYS.PHRASES_TITLE, activePhrasesTitle);
+                localStorage.setItem(STORAGE_KEYS.UNFAMILIAR, JSON.stringify([...unfamiliarSet]));
+                localStorage.setItem(STORAGE_KEYS.MASTERED, JSON.stringify([...masteredSet]));
+                localStorage.setItem(STORAGE_KEYS.SCORE, String(totalScore));
+            } catch (err) {
+                console.warn("Could not persist data to localStorage:", err);
+            }
+        }
+
+        function loadSavedAppState() {
+            try {
+                const savedVocab = localStorage.getItem(STORAGE_KEYS.VOCAB);
+                if (savedVocab) {
+                    const parsed = JSON.parse(savedVocab);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        allVocabulary = parsed;
+                        activeWordList = [...allVocabulary];
+                    }
+                }
+
+                const savedVocabTitle = localStorage.getItem(STORAGE_KEYS.VOCAB_TITLE);
+                if (savedVocabTitle) {
+                    activeModuleTitle = savedVocabTitle;
+                }
+
+                const savedPhrases = localStorage.getItem(STORAGE_KEYS.PHRASES);
+                if (savedPhrases) {
+                    const parsedPhrases = JSON.parse(savedPhrases);
+                    if (Array.isArray(parsedPhrases) && parsedPhrases.length > 0) {
+                        builderPhrases = parsedPhrases;
+                    }
+                }
+
+                const savedPhrasesTitle = localStorage.getItem(STORAGE_KEYS.PHRASES_TITLE);
+                if (savedPhrasesTitle) {
+                    activePhrasesTitle = savedPhrasesTitle;
+                }
+
+                const savedUnfamiliar = localStorage.getItem(STORAGE_KEYS.UNFAMILIAR);
+                if (savedUnfamiliar) {
+                    JSON.parse(savedUnfamiliar).forEach(w => unfamiliarSet.add(w));
+                }
+
+                const savedMastered = localStorage.getItem(STORAGE_KEYS.MASTERED);
+                if (savedMastered) {
+                    JSON.parse(savedMastered).forEach(w => masteredSet.add(w));
+                }
+
+                const savedScore = localStorage.getItem(STORAGE_KEYS.SCORE);
+                if (savedScore && !isNaN(Number(savedScore))) {
+                    totalScore = Number(savedScore);
+                }
+            } catch (err) {
+                console.warn("Could not load saved data from localStorage:", err);
+            }
+        }
 
         // Voice & Speech Recognition State
         let britishVoice = null;
@@ -930,12 +1007,18 @@
         ];
 
         let builderPhrases = [...DEFAULT_IA_PHRASES];
+        let activePhrasesTitle = "VEN2302 IA Expressions";
         let activeBuilderCategory = "All";
 
         // =========================================================================
         // 5. INITIALIZATION & BRITISH VOICE SETUP
         // =========================================================================
         window.onload = function () {
+            loadSavedAppState();
+            document.getElementById('active-module-badge').textContent = activeModuleTitle;
+            document.getElementById('phrases-bank-title').textContent = activePhrasesTitle;
+            updateScoreUI();
+
             initBritishVoice();
             if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefined) {
                 window.speechSynthesis.onvoiceschanged = initBritishVoice;
@@ -1251,6 +1334,7 @@
                     totalScore += 10;
                     updateScoreUI();
                 }
+                saveAppState();
             } else if (accuracy >= 60) {
                 fbBox.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
                 fbScore.classList.add('bg-amber-200', 'text-amber-900');
@@ -1259,6 +1343,7 @@
                 fbScore.textContent = `${accuracy}% Match`;
 
                 unfamiliarSet.add(wordKey);
+                saveAppState();
             } else {
                 fbBox.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
                 fbScore.classList.add('bg-rose-200', 'text-rose-900');
@@ -1267,6 +1352,7 @@
                 fbScore.textContent = `${accuracy}% Match`;
 
                 unfamiliarSet.add(wordKey);
+                saveAppState();
             }
 
             updateUI();
@@ -1405,6 +1491,7 @@
                 fbScore.textContent = `${accuracy}% Match`;
                 totalScore += 15;
                 updateScoreUI();
+                saveAppState();
             } else if (accuracy >= 55) {
                 fbBox.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
                 fbScore.classList.add('bg-amber-200', 'text-amber-900');
@@ -1577,6 +1664,7 @@
                 unfamiliarSet.add(key);
                 showToast(`Saved "${item.word}" to Unfamiliar Review.`, "warning");
             }
+            saveAppState();
             updateUI();
         }
 
@@ -1636,6 +1724,7 @@
 
         function removeUnfamiliarWord(word) {
             unfamiliarSet.delete(word.toLowerCase());
+            saveAppState();
             if (isUnfamiliarOnlyMode) {
                 const remaining = allVocabulary.filter(w => unfamiliarSet.has(w.word.toLowerCase()));
                 if (remaining.length === 0) {
@@ -1666,7 +1755,7 @@
             activeWordList = [...allVocabulary];
             const idx = activeWordList.findIndex(w => w.word.toLowerCase() === word.toLowerCase());
             currentIndex = idx >= 0 ? idx : 0;
-            document.getElementById('active-module-badge').textContent = "Workplace Vocabulary";
+            document.getElementById('active-module-badge').textContent = activeModuleTitle;
             document.getElementById('exit-review-mode-btn').classList.add('hidden');
             switchTab('practice');
             updateUI();
@@ -1676,7 +1765,7 @@
             isUnfamiliarOnlyMode = false;
             activeWordList = [...allVocabulary];
             currentIndex = 0;
-            document.getElementById('active-module-badge').textContent = "Workplace Vocabulary";
+            document.getElementById('active-module-badge').textContent = activeModuleTitle;
             document.getElementById('exit-review-mode-btn').classList.add('hidden');
             updateUI();
         }
@@ -1729,6 +1818,7 @@
                     }
 
                     allVocabulary = parsedVocab;
+                    activeModuleTitle = file.name.replace(/\.[^/.]+$/, "");
                     activeWordList = [...allVocabulary];
                     currentIndex = 0;
                     isUnfamiliarOnlyMode = false;
@@ -1737,11 +1827,12 @@
                     recordedAudioUrls = {};
 
                     document.getElementById('exit-review-mode-btn').classList.add('hidden');
-                    document.getElementById('active-module-badge').textContent = file.name.replace(/\.[^/.]+$/, "");
+                    document.getElementById('active-module-badge').textContent = activeModuleTitle;
 
+                    saveAppState();
                     updateUI();
                     renderTeacherPreviewTable();
-                    showToast(`Successfully imported ${parsedVocab.length} words from "${file.name}"!`, "success");
+                    showToast(`Saved & imported ${parsedVocab.length} words from "${file.name}"!`, "success");
                     switchTab('practice');
                 } catch (err) {
                     console.error(err);
@@ -1806,8 +1897,28 @@
             if (activeMatch) {
                 activeMatch.example = trimmed;
             }
+            saveAppState();
             updateUI();
-            showToast("Updated example sentence!", "success");
+            showToast("Updated and saved example sentence!", "success");
+        }
+
+        function resetDefaultVocabulary() {
+            allVocabulary = [...DEFAULT_VOCABULARY];
+            activeModuleTitle = "Workplace Vocabulary";
+            activeWordList = [...allVocabulary];
+            currentIndex = 0;
+            isUnfamiliarOnlyMode = false;
+            unfamiliarSet.clear();
+            masteredSet.clear();
+            recordedAudioUrls = {};
+
+            document.getElementById('exit-review-mode-btn').classList.add('hidden');
+            document.getElementById('active-module-badge').textContent = activeModuleTitle;
+
+            saveAppState();
+            updateUI();
+            renderTeacherPreviewTable();
+            showToast("Restored default workplace vocabulary.", "info");
         }
 
         // =========================================================================
@@ -1894,8 +2005,10 @@
 
         function resetDefaultPhrases() {
             builderPhrases = [...DEFAULT_IA_PHRASES];
+            activePhrasesTitle = "VEN2302 IA Expressions";
             activeBuilderCategory = "All";
-            document.getElementById('phrases-bank-title').textContent = "VEN2302 IA Expressions";
+            document.getElementById('phrases-bank-title').textContent = activePhrasesTitle;
+            saveAppState();
             renderBuilderCategories();
             renderBuilderPhrases();
             showToast("Restored VEN2302 IA Useful Phrases & Expressions.", "info");
@@ -1959,11 +2072,13 @@
                 }
 
                 builderPhrases = parsed;
+                activePhrasesTitle = file.name.replace(/\.[^/.]+$/, "");
                 activeBuilderCategory = "All";
-                document.getElementById('phrases-bank-title').textContent = file.name.replace(/\.[^/.]+$/, "");
+                document.getElementById('phrases-bank-title').textContent = activePhrasesTitle;
+                saveAppState();
                 renderBuilderCategories();
                 renderBuilderPhrases();
-                showToast(`Imported ${parsed.length} expressions from "${file.name}"!`, "success");
+                showToast(`Saved & imported ${parsed.length} expressions from "${file.name}"!`, "success");
             } catch (err) {
                 console.error(err);
                 showToast("Failed to parse the uploaded document.", "error");
