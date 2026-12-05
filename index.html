@@ -1,0 +1,2206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Speaking Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- SheetJS for Excel/CSV Import & Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Mammoth.js for Word (.docx) Import -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <!-- PDF.js for PDF Import -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono for IPA -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .ipa-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            70% { transform: scale(1.25); opacity: 0; }
+            100% { transform: scale(1.25); opacity: 0; }
+        }
+        .mic-pulse::before {
+            content: '';
+            position: absolute;
+            inset: -6px;
+            border-radius: 9999px;
+            background-color: rgba(239, 68, 68, 0.45);
+            animation: pulse-ring 1.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+            z-index: -1;
+        }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-600/20">
+                    <i class="fa-solid fa-microphone-lines text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight leading-tight">English Speaking Studio</h1>
+                    <p class="text-xs text-slate-500 font-medium hidden sm:block">Workplace Pronunciation &amp; Discussion Trainer</p>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/80 overflow-x-auto max-w-full">
+                <button onclick="switchTab('practice')" id="tab-practice" class="tab-btn px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-indigo-700 shadow-sm whitespace-nowrap">
+                    <i class="fa-solid fa-volume-high"></i>
+                    <span>Practice</span>
+                </button>
+                <button onclick="switchTab('builder')" id="tab-builder" class="tab-btn px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-comments"></i>
+                    <span>Sentence Builder</span>
+                </button>
+                <button onclick="switchTab('review')" id="tab-review" class="tab-btn px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-bookmark"></i>
+                    <span>Review</span>
+                    <span id="unfamiliar-badge" class="px-1.5 py-0.5 text-[11px] font-extrabold rounded-full bg-amber-100 text-amber-800">0</span>
+                </button>
+                <button onclick="switchTab('teacher')" id="tab-teacher" class="tab-btn px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-file-excel"></i>
+                    <span>Teacher Setup</span>
+                </button>
+            </nav>
+
+            <!-- Score & Voice Pill -->
+            <div class="hidden xl:flex items-center gap-3">
+                <div class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-medium text-slate-600 flex items-center gap-1.5" title="British English Speech Engine">
+                    <i class="fa-solid fa-headphones text-indigo-600"></i>
+                    <span>Listen:</span>
+                    <span id="selected-voice-name" class="font-bold text-slate-800 truncate max-w-[140px]">British English</span>
+                </div>
+                <div class="px-3.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-extrabold flex items-center gap-1.5">
+                    <i class="fa-solid fa-star text-amber-500"></i>
+                    <span id="score-display">0 pts</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ============================================================== -->
+        <!-- TAB 1: PRACTICE PAGE                                           -->
+        <!-- ============================================================== -->
+        <section id="view-practice" class="space-y-5">
+            <!-- Module Banner & Filter Indicator -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold uppercase tracking-wider border border-indigo-100" id="active-module-badge">
+                        Workplace Vocabulary
+                    </span>
+                    <span class="text-sm font-semibold text-slate-600" id="progress-counter">Word 1 of 6</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="exit-review-mode-btn" onclick="resetToAllWords()" class="hidden px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Show All Vocabulary</span>
+                    </button>
+                    <div class="xl:hidden px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-extrabold flex items-center gap-1.5">
+                        <i class="fa-solid fa-star text-amber-500"></i>
+                        <span id="score-display-mobile">0 pts</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-Column Layout: Left Vocabulary Sidebar + Right Flashcard -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- Left-Hand Vocabulary Sidebar (with IPA & Chinese Translation) -->
+                <aside class="lg:col-span-4 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col max-h-[680px]">
+                    <div class="p-4 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between">
+                        <div>
+                            <h2 class="text-sm font-extrabold text-slate-800 uppercase tracking-wide flex items-center gap-2">
+                                <i class="fa-solid fa-list-ul text-indigo-600"></i>
+                                <span>Vocabulary List</span>
+                            </h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Select any word to practice</p>
+                        </div>
+                        <span id="sidebar-total-count" class="px-2.5 py-1 rounded-xl bg-indigo-100 text-indigo-800 text-xs font-extrabold">6</span>
+                    </div>
+
+                    <div id="vocab-sidebar-list" class="p-3 space-y-2 overflow-y-auto flex-1">
+                        <!-- Dynamically rendered vocabulary items -->
+                    </div>
+                </aside>
+
+                <!-- Right-Hand Main Speaking Practice Card -->
+                <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+                    <!-- Top Card Controls -->
+                    <div class="flex items-center justify-between gap-3 mb-6">
+                        <div class="flex items-center gap-2">
+                            <span id="word-status-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+                                Ready to practice
+                            </span>
+                        </div>
+                        <button onclick="toggleUnfamiliarCurrent()" id="bookmark-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:border-amber-300 hover:bg-amber-50 text-slate-600 hover:text-amber-700 text-xs font-bold transition flex items-center gap-1.5">
+                            <i id="bookmark-icon" class="fa-regular fa-bookmark"></i>
+                            <span id="bookmark-text">Mark Unfamiliar</span>
+                        </button>
+                    </div>
+
+                    <!-- Vocabulary Word + Chinese Translation on Same Horizontal Row -->
+                    <div class="text-center my-4 space-y-4">
+                        <div class="flex flex-wrap items-baseline justify-center gap-x-4 gap-y-2">
+                            <h2 id="display-word" class="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
+                                appointment
+                            </h2>
+                            <span id="display-chinese" class="text-2xl sm:text-4xl font-extrabold text-indigo-600">
+                                預約
+                            </span>
+                        </div>
+
+                        <!-- Phonetic IPA Pill -->
+                        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-2xl bg-slate-100 border border-slate-200/80">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">IPA</span>
+                            <span id="display-ipa" class="ipa-font text-base sm:text-lg font-semibold text-slate-700">
+                                /əˈpɔɪnt.mənt/
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Model Audio Listen Buttons -->
+                    <div class="flex flex-wrap items-center justify-center gap-3 my-6">
+                        <button onclick="speakCurrentWord(1.0)" class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 transition flex items-center gap-2 active:scale-95">
+                            <i class="fa-solid fa-volume-high"></i>
+                            <span>Listen</span>
+                        </button>
+                        <button onclick="speakCurrentWord(0.65)" class="px-4 py-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-sm transition flex items-center gap-2 active:scale-95">
+                            <i class="fa-solid fa-gauge-simple"></i>
+                            <span>Listen (Slow)</span>
+                        </button>
+                    </div>
+
+                    <!-- Workplace Example Sentence Box -->
+                    <div class="bg-slate-50 rounded-2xl border border-slate-200/90 p-4 sm:p-5 mb-6">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                <i class="fa-solid fa-briefcase text-indigo-500"></i>
+                                <span>Workplace Example</span>
+                            </span>
+                            <button onclick="speakExampleSentence()" class="px-3 py-1 rounded-xl bg-white hover:bg-indigo-50 text-indigo-600 border border-slate-200 text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
+                                <i class="fa-solid fa-volume-low"></i>
+                                <span>Listen to sentence</span>
+                            </button>
+                        </div>
+                        <p id="display-example" class="text-sm sm:text-base text-slate-700 font-medium leading-relaxed">
+                            "I would like to make an appointment with the manager tomorrow morning."
+                        </p>
+                    </div>
+
+                    <!-- Student Speaking & Replay Action Area -->
+                    <div class="border-t border-slate-100 pt-6 flex flex-col items-center">
+                        <div class="flex flex-wrap items-center justify-center gap-3 w-full">
+                            <!-- Tap & Speak Button -->
+                            <button onclick="startSpeechCheck()" id="record-btn" class="relative w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm sm:text-base shadow-lg shadow-rose-600/25 transition flex items-center justify-center gap-2.5 active:scale-95">
+                                <i id="record-icon" class="fa-solid fa-microphone text-lg"></i>
+                                <span id="record-text">Tap &amp; Speak</span>
+                            </button>
+
+                            <!-- Replay Student's Recorded Audio Button -->
+                            <button onclick="replayRecordedAudio()" id="replay-btn" class="hidden w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-500 font-bold text-sm sm:text-base transition-all duration-200 flex items-center justify-center gap-2.5 shadow-lg shadow-emerald-600/20 active:scale-95" title="Replay your recorded voice to compare with model audio">
+                                <i id="replay-icon" class="fa-solid fa-play"></i>
+                                <span id="replay-text">Replay My Voice</span>
+                            </button>
+                        </div>
+
+                        <!-- Live Listening Indicator -->
+                        <div id="listening-indicator" class="hidden mt-3 text-xs font-bold text-rose-600 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-rose-600 animate-ping"></span>
+                            <span>Listening... Speak the word clearly now.</span>
+                        </div>
+
+                        <!-- Pronunciation Feedback Box -->
+                        <div id="feedback-box" class="hidden w-full mt-5 p-4 rounded-2xl border text-left transition-all">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <p id="feedback-title" class="text-sm font-extrabold"></p>
+                                    <p id="feedback-detail" class="text-xs sm:text-sm mt-1 opacity-90"></p>
+                                </div>
+                                <span id="feedback-score-pill" class="px-3 py-1 rounded-xl text-xs font-extrabold shrink-0"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Card Pagination Controls -->
+                    <div class="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                        <button onclick="prevWord()" id="prev-btn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 text-xs sm:text-sm font-bold transition flex items-center gap-2">
+                            <i class="fa-solid fa-arrow-left"></i>
+                            <span>Previous</span>
+                        </button>
+
+                        <div id="dots-container" class="flex items-center gap-1.5 overflow-x-auto py-1 max-w-[180px] sm:max-w-xs">
+                            <!-- Progress dots -->
+                        </div>
+
+                        <button onclick="nextWord()" id="next-btn" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs sm:text-sm font-bold transition flex items-center gap-2">
+                            <span>Next</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- TAB 2: SENTENCE BUILDER PAGE (VEN2302 IA DISCUSSION)           -->
+        <!-- ============================================================== -->
+        <section id="view-builder" class="hidden space-y-6">
+            <!-- Header & Teacher Document Import Bar -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <span class="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold uppercase tracking-wider border border-indigo-100">
+                        Group Discussion Speaking
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">Useful Phrases &amp; Sentence Builder</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Select a discussion stage on the left, read the speaking notes, type your own sentence, and test your pronunciation.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <label class="cursor-pointer px-4 py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-arrow-up"></i>
+                        <span>Import Phrases Doc (PDF / Word / Excel)</span>
+                        <input type="file" id="phrases-file-input" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt" class="hidden" onchange="handlePhrasesFileUpload(event)">
+                    </label>
+                    <button onclick="resetDefaultPhrases()" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="Restore VEN2302 IA Phrases">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Category Filter Pills -->
+            <div id="builder-category-tabs" class="flex items-center gap-2 overflow-x-auto pb-1">
+                <!-- Dynamically populated category buttons -->
+            </div>
+
+            <!-- Two-Column Builder Workspace -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- Left Column: Useful Phrases & Expressions Bank -->
+                <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col max-h-[660px]">
+                    <div class="p-4 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between">
+                        <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-book-open text-indigo-600"></i>
+                            <span id="phrases-bank-title">VEN2302 IA Expressions</span>
+                        </h3>
+                        <span id="phrases-count-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">0</span>
+                    </div>
+
+                    <div id="phrases-list-container" class="p-3 space-y-2.5 overflow-y-auto flex-1">
+                        <!-- Dynamically populated expression cards -->
+                    </div>
+                </div>
+
+                <!-- Right Column: Guidance Notes + Type-Only Sentence Construction -->
+                <div class="lg:col-span-7 space-y-5">
+
+                    <!-- Contextual Speaking Guidance & Grammar Notes Card -->
+                    <div class="bg-amber-50/90 rounded-3xl border border-amber-200 p-5 shadow-xs">
+                        <div class="flex items-start gap-3">
+                            <div class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+                                <i class="fa-solid fa-lightbulb"></i>
+                            </div>
+                            <div class="space-y-1.5">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h4 class="text-sm font-extrabold text-amber-950" id="guidance-stage-title">Speaking Guidance &amp; Structure Notes</h4>
+                                    <span id="guidance-tag" class="px-2 py-0.5 rounded-lg bg-amber-200/70 text-amber-900 text-[11px] font-bold">Discussion Tip</span>
+                                </div>
+                                <p id="guidance-chinese-text" class="hidden text-xs sm:text-sm font-bold text-indigo-800 bg-white/80 px-3 py-1.5 rounded-xl border border-amber-200/80"></p>
+                                <p id="guidance-note-text" class="text-xs sm:text-sm text-amber-900 leading-relaxed">
+                                    Click any phrase on the left to view its Chinese meaning, grammar rules, connector tips (e.g. <strong>because / since / as + it is / we can / there will be</strong>), and listen to its pronunciation.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Construct Your Discussion Sentence Card (Type-Only, No Reference Chips) -->
+                    <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-pen-to-square text-indigo-600"></i>
+                                <span>Construct Your Discussion Sentence</span>
+                            </h3>
+                            <button onclick="clearBuilderInput()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">
+                                Clear
+                            </button>
+                        </div>
+
+                        <div>
+                            <label for="constructed-sentence-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                Type your complete discussion sentence below:
+                            </label>
+                            <textarea
+                                id="constructed-sentence-input"
+                                rows="4"
+                                ondrop="return false;"
+                                ondragover="return false;"
+                                placeholder="Type your sentence here using the expressions and notes (e.g., I think we should offer a student discount because it can attract more customers.)"
+                                class="w-full rounded-2xl border border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 p-4 text-sm sm:text-base text-slate-800 font-medium leading-relaxed transition outline-none resize-none"
+                            ></textarea>
+                        </div>
+
+                        <!-- Model Audio Playback for Student's Constructed Sentence -->
+                        <div class="flex flex-wrap items-center gap-3 pt-1">
+                            <button onclick="speakBuilderSentence(1.0)" class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 transition flex items-center gap-2 active:scale-95">
+                                <i class="fa-solid fa-volume-high"></i>
+                                <span>Listen</span>
+                            </button>
+                            <button onclick="speakBuilderSentence(0.7)" class="px-4 py-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-sm transition flex items-center gap-2 active:scale-95">
+                                <i class="fa-solid fa-gauge-simple"></i>
+                                <span>Listen (Slow)</span>
+                            </button>
+                        </div>
+
+                        <!-- Speaking Check & Replay My Voice Row -->
+                        <div class="border-t border-slate-100 pt-5 flex flex-col items-start">
+                            <div class="flex flex-wrap items-center gap-3 w-full">
+                                <button onclick="startBuilderSpeechCheck()" id="builder-record-btn" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm sm:text-base shadow-lg shadow-rose-600/25 transition flex items-center justify-center gap-2.5 active:scale-95">
+                                    <i id="builder-record-icon" class="fa-solid fa-microphone text-lg"></i>
+                                    <span id="builder-record-text">Tap &amp; Speak Sentence</span>
+                                </button>
+
+                                <!-- Replay Student's Recorded Sentence Button -->
+                                <button onclick="replayBuilderRecordedAudio()" id="builder-replay-btn" class="hidden w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-500 font-bold text-sm sm:text-base transition-all duration-200 flex items-center justify-center gap-2.5 shadow-lg shadow-emerald-600/20 active:scale-95" title="Replay your recorded sentence to compare with model audio">
+                                    <i id="builder-replay-icon" class="fa-solid fa-play"></i>
+                                    <span id="builder-replay-text">Replay My Voice</span>
+                                </button>
+                            </div>
+
+                            <!-- Builder Live Listening Indicator -->
+                            <div id="builder-listening-indicator" class="hidden mt-3 text-xs font-bold text-rose-600 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-rose-600 animate-ping"></span>
+                                <span>Listening... Read your sentence clearly now.</span>
+                            </div>
+
+                            <!-- Builder Pronunciation Feedback Box -->
+                            <div id="builder-feedback-box" class="hidden w-full mt-5 p-4 rounded-2xl border text-left transition-all">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div>
+                                        <p id="builder-feedback-title" class="text-sm font-extrabold"></p>
+                                        <p id="builder-feedback-detail" class="text-xs sm:text-sm mt-1 opacity-90"></p>
+                                    </div>
+                                    <span id="builder-feedback-score-pill" class="px-3 py-1 rounded-xl text-xs font-extrabold shrink-0"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- TAB 3: UNFAMILIAR VOCABULARY REVIEW PAGE                       -->
+        <!-- ============================================================== -->
+        <section id="view-review" class="hidden space-y-6">
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Unfamiliar Vocabulary Review</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">Words you bookmarked or scored below 85% are automatically saved here for focused revision.</p>
+                </div>
+                <button onclick="practiceUnfamiliarOnly()" id="start-unfamiliar-drill-btn" class="px-5 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-bold text-sm shadow-md shadow-amber-500/20 transition flex items-center gap-2">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span>Practice Unfamiliar Words</span>
+                </button>
+            </div>
+
+            <div id="unfamiliar-empty-state" class="bg-white rounded-3xl border border-slate-200 p-12 text-center shadow-sm">
+                <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-4 text-2xl">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <h3 class="text-lg font-extrabold text-slate-900">No Unfamiliar Words Yet!</h3>
+                <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">Great job! Any words you mark as unfamiliar or need extra pronunciation practice on will appear right here.</p>
+            </div>
+
+            <div id="unfamiliar-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Dynamically rendered unfamiliar cards -->
+            </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- TAB 4: TEACHER SETUP (EXCEL / CSV IMPORT)                      -->
+        <!-- ============================================================== -->
+        <section id="view-teacher" class="hidden space-y-6">
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+                <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-6">
+                    <div>
+                        <span class="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold uppercase tracking-wider border border-indigo-100">
+                            Teacher Vocabulary Importer
+                        </span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">Import Vocabulary List (Excel / CSV)</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                            Upload a spreadsheet containing two columns: <strong>English Vocabulary</strong> and <strong>Chinese Translation</strong>. Phonetic IPA transcriptions and workplace examples are generated automatically.
+                        </p>
+                    </div>
+                    <button onclick="downloadSampleExcel()" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold transition flex items-center gap-2">
+                        <i class="fa-solid fa-download text-indigo-600"></i>
+                        <span>Download Excel Template</span>
+                    </button>
+                </div>
+
+                <!-- Drag & Drop / File Upload Box -->
+                <label for="excel-file-input" class="block cursor-pointer rounded-3xl border-2 border-dashed border-indigo-300 hover:border-indigo-500 bg-indigo-50/40 hover:bg-indigo-50/80 p-8 sm:p-10 text-center transition">
+                    <div class="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center mx-auto mb-3 shadow-md shadow-indigo-600/20 text-xl">
+                        <i class="fa-solid fa-file-excel"></i>
+                    </div>
+                    <p class="text-base font-extrabold text-slate-900">Click to upload your Excel (.xlsx / .xls) or CSV file</p>
+                    <p class="text-xs text-slate-500 mt-1">Columns required: <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-semibold">English Vocabulary</code> and <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-semibold">Chinese Translation</code></p>
+                    <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event)">
+                </label>
+
+                <!-- Preview Table of Currently Loaded Vocabulary -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-extrabold text-slate-800 uppercase tracking-wide">Currently Loaded Vocabulary Preview</h3>
+                        <span id="teacher-preview-count" class="text-xs font-bold text-slate-500">6 words loaded</span>
+                    </div>
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold uppercase text-slate-500">
+                                    <th class="py-3 px-4">#</th>
+                                    <th class="py-3 px-4">English Vocabulary</th>
+                                    <th class="py-3 px-4">Phonetic IPA</th>
+                                    <th class="py-3 px-4">Chinese Translation</th>
+                                    <th class="py-3 px-4">Contextual Example Sentence (Editable)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="teacher-preview-tbody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Dynamically populated rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Configure PDF.js worker if available
+        if (typeof pdfjsLib !== 'undefined') {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        // =========================================================================
+        // 3. DYNAMIC WORKPLACE EXAMPLE GENERATOR (CONTEXTUAL & GRAMMATICALLY SOUND)
+        // =========================================================================
+        const WORKPLACE_EXAMPLES_MAP = {
+            "appointment": "I would like to make an appointment with the manager tomorrow morning.",
+            "promotion": "Our marketing team is planning a special promotion for new customers.",
+            "promote": "We can promote our new service through social media and student discounts.",
+            "brochure": "Please hand out this brochure to visitors at the reception desk.",
+            "discount": "We can offer a ten percent discount to students with a valid ID card.",
+            "voucher": "Each customer will receive a fifty-dollar cash voucher after purchasing.",
+            "schedule": "Let me check the meeting schedule and confirm the time with you.",
+            "advertisement": "We placed an online advertisement to attract more young shoppers.",
+            "advertise": "The company decided to advertise its summer sale on Instagram.",
+            "customer": "Our main goal is to provide polite and helpful service to every customer.",
+            "customers": "Friendly staff members always greet customers with a warm smile.",
+            "budget": "We need to choose a promotion method that fits within our company budget.",
+            "social media": "Using social media is an effective way to reach teenagers and students.",
+            "celebrity": "Inviting a local celebrity could bring a lot of attention to our new shop.",
+            "publicity": "The event generated positive publicity for our company across Hong Kong.",
+            "flyer": "Staff members distributed promotional flyers outside the MTR station.",
+            "flyers": "Handing out flyers near the campus is an affordable way to reach students.",
+            "colleague": "I will discuss this proposal with my colleague before our afternoon meeting.",
+            "colleagues": "Good communication helps colleagues work together smoothly as a team.",
+            "enquire": "A client called this morning to enquire about our delivery charges.",
+            "enquiry": "Thank you for your enquiry; I will send you the details by email today.",
+            "confirm": "Could you please confirm your attendance for Friday's training session?",
+            "confirmation": "You will receive an email confirmation once your booking is complete.",
+            "available": "The supervisor is available for a short discussion at three o'clock.",
+            "reschedule": "May we reschedule our appointment to next Monday afternoon?",
+            "apologise": "We sincerely apologise for the delay in replying to your message.",
+            "presentation": "She gave a clear and confident presentation during the team meeting.",
+            "present": "Each group will present their marketing ideas to the manager on Friday.",
+            "invoice": "Please check the attached invoice and let us know if you have any questions.",
+            "receipt": "Please keep your receipt in case you need to exchange the item.",
+            "complaint": "We handled the customer's complaint politely and offered a replacement.",
+            "recommend": "I strongly recommend choosing the online campaign because it saves money.",
+            "recommendation": "Thank you for your helpful recommendation during our project discussion.",
+            "suggestion": "That is a practical suggestion because it appeals to young shoppers.",
+            "discussion": "Let's start our discussion by reviewing the main goals of this project.",
+            "discuss": "We need to discuss how to attract more customers during the holidays.",
+            "attractive": "Offering free gifts makes our membership package much more attractive.",
+            "effective": "Short video clips are a very effective way to capture people's attention.",
+            "efficient": "Using a shared calendar makes scheduling meetings much more efficient.",
+            "popular": "Bubble tea shops are extremely popular among secondary school students.",
+            "expensive": "Printing full-colour posters can be quite expensive for a small shop.",
+            "affordable": "Social media marketing is an affordable option for a limited budget.",
+            "convenient": "Online booking is very convenient for busy office workers.",
+            "reliable": "Clients appreciate working with a polite and reliable team.",
+            "professional": "Remember to use a polite and professional tone when answering phone calls.",
+            "polite": "Being polite to every caller creates a positive image for our company.",
+            "confident": "Practising your speech beforehand helps you feel more confident on stage.",
+            "environmentally friendly": "Digital brochures are more environmentally friendly than paper flyers.",
+            "special offer": "We are launching a special offer for anyone who signs up this week.",
+            "target audience": "Teenagers and college students are the main target audience for this brand.",
+            "brand awareness": "Sponsoring a school event can help increase our brand awareness.",
+            "high cost": "Television advertising involves a very high cost for a new business.",
+            "limited budget": "Because we have a limited budget, we should choose low-cost promotion methods."
+        };
+
+        // Contextual clues from Chinese translations to determine part of speech & domain
+        function inferWordCategory(lowerWord, chineseHint = "") {
+            const chi = String(chineseHint || "");
+
+            // Check explicit grammatical/semantic hints from Chinese translation
+            if (/^動詞|去|進行|提供|安排|確認|推廣|宣傳|邀請|選擇|討論|建議|道歉|查詢|購買|吸引|減少|增加/.test(chi) && !/的|者|員|書|券|表|費|金/.test(chi.slice(-1))) {
+                return "verb";
+            }
+            if (/的$/.test(chi) || /(ive|able|ible|ful|less|ous|al|ic|ary|ory|ent|ant|friendly|popular|polite|confident|expensive|cheap|useful|helpful|busy|free|new|high|low)$/.test(lowerWord)) {
+                // Exclude common nouns ending in -al/-ant/-ent/-ive
+                if (!/(proposal|approval|arrival|material|assistant|consultant|accountant|client|appointment|department|advertisement|equipment|management|payment|agreement|statement|development|environment|representative|objective|initiative)$/.test(lowerWord)) {
+                    return "adjective";
+                }
+            }
+            if (lowerWord.endsWith("ly") && !/(apply|reply|supply|rely|fly|assembly|monthly|weekly|daily)$/.test(lowerWord)) {
+                return "adverb";
+            }
+            if (lowerWord.endsWith("ing") && !/(meeting|training|marketing|advertising|packaging|pricing|branding|building|morning|evening)$/.test(lowerWord)) {
+                return "gerund";
+            }
+            if (/^(to |make |take |give |offer |set up |hand out |carry out |look forward to |follow up )/i.test(lowerWord)) {
+                return "verb_phrase";
+            }
+            return "noun";
+        }
+
+        function generateWorkplaceExample(wordInput, providedExample = "", chineseHint = "") {
+            if (providedExample && providedExample.trim().length > 0) {
+                return providedExample.trim();
+            }
+            const clean = String(wordInput || "").trim();
+            if (!clean) return "";
+            const lower = clean.toLowerCase();
+
+            // 1. Exact or singular/plural match in curated workplace dictionary
+            if (WORKPLACE_EXAMPLES_MAP[lower]) {
+                return WORKPLACE_EXAMPLES_MAP[lower];
+            }
+
+            const pos = inferWordCategory(lower, chineseHint);
+            const isPlural = lower.endsWith("s") && !lower.endsWith("ss") && !lower.endsWith("us") && !lower.endsWith("is") && !lower.endsWith("ics");
+            const startsWithVowel = /^[aeiou]/i.test(lower);
+            const article = startsWithVowel ? "an" : "a";
+
+            // 2. Grammatically natural, context-rich workplace templates by part of speech
+            if (pos === "verb_phrase") {
+                const basePhrase = clean.replace(/^to\s+/i, "");
+                const loweredPhrase = basePhrase.charAt(0).toLowerCase() + basePhrase.slice(1);
+                return `During the meeting, our supervisor suggested that we should ${loweredPhrase} to improve customer satisfaction.`;
+            }
+
+            if (pos === "verb") {
+                return `Our team plans to ${lower} this task carefully before the end of the week.`;
+            }
+
+            if (pos === "adjective") {
+                return `Using this approach is very ${lower} when we want to attract more customers.`;
+            }
+
+            if (pos === "adverb") {
+                return `Please handle every client request ${lower} so that we maintain high service standards.`;
+            }
+
+            if (pos === "gerund") {
+                return `Focusing on ${lower} can help our company achieve better results this quarter.`;
+            }
+
+            // 3. Noun / Noun Phrase templates (accounting for plural, uncountable/abstract, and countable nouns)
+            const isUncountableOrAbstract = /(tion|sion|ment|ness|ity|ance|ence|ship|ism|ware|data|info|advice|equipment|feedback|staff|research|support|service|quality|safety|training|marketing|publicity|knowledge|experience)$/i.test(lower);
+
+            if (isPlural) {
+                return `We need to prepare enough ${lower} for all participants attending tomorrow's workshop.`;
+            }
+            if (isUncountableOrAbstract) {
+                return `Good ${lower} plays an important role in delivering quality service at the workplace.`;
+            }
+            return `Please check the ${lower} carefully before we present our proposal to the client.`;
+        }
+
+        // =========================================================================
+        // 1. DEFAULT WORKPLACE VOCABULARY & GLOBAL STATE
+        // =========================================================================
+        const DEFAULT_VOCABULARY = [
+            {
+                word: "appointment",
+                ipa: "/əˈpɔɪnt.mənt/",
+                chinese: "預約",
+                example: "I would like to make an appointment with the manager tomorrow morning."
+            },
+            {
+                word: "promotion",
+                ipa: "/prəˈməʊ.ʃən/",
+                chinese: "推廣 / 促銷",
+                example: "Our marketing team is planning a special promotion for new customers."
+            },
+            {
+                word: "brochure",
+                ipa: "/ˈbrəʊ.ʃər/",
+                chinese: "宣傳冊子",
+                example: "Please hand out this brochure to visitors at the reception desk."
+            },
+            {
+                word: "discount",
+                ipa: "/ˈdɪs.kaʊnt/",
+                chinese: "折扣",
+                example: "We can offer a ten percent discount to students with a valid ID card."
+            },
+            {
+                word: "voucher",
+                ipa: "/ˈvaʊ.tʃər/",
+                chinese: "優惠券 / 代金券",
+                example: "Each customer will receive a fifty-dollar cash voucher after purchasing."
+            },
+            {
+                word: "schedule",
+                ipa: "/ˈʃed.juːl/",
+                chinese: "時間表 / 安排",
+                example: "Let me check the meeting schedule and confirm the time with you."
+            }
+        ];
+
+        let allVocabulary = [...DEFAULT_VOCABULARY];
+        let activeWordList = [...allVocabulary];
+        let currentIndex = 0;
+        let totalScore = 0;
+        let isUnfamiliarOnlyMode = false;
+
+        const unfamiliarSet = new Set();
+        const masteredSet = new Set();
+
+        // Voice & Speech Recognition State
+        let britishVoice = null;
+        let recognition = null;
+        let isListening = false;
+        let recognitionMode = 'practice'; // 'practice' | 'builder'
+
+        // Student Audio Recording & Replay State
+        let mediaRecorder = null;
+        let recordedAudioChunks = [];
+        let recordedAudioUrls = {};
+        let currentReplayAudio = null;
+        let builderRecordedAudioUrl = null;
+        let currentBuilderReplayAudio = null;
+
+        // =========================================================================
+        // 2. BRITISH ENGLISH IPA DICTIONARY & PHONETIC GENERATOR
+        // =========================================================================
+        const BRITISH_IPA_DICTIONARY = {
+            "appointment": "/əˈpɔɪnt.mənt/",
+            "promotion": "/prəˈməʊ.ʃən/",
+            "promote": "/prəˈməʊt/",
+            "brochure": "/ˈbrəʊ.ʃər/",
+            "discount": "/ˈdɪs.kaʊnt/",
+            "voucher": "/ˈvaʊ.tʃər/",
+            "schedule": "/ˈʃed.juːl/",
+            "advertisement": "/ədˈvɜː.tɪs.mənt/",
+            "customer": "/ˈkʌs.tə.mər/",
+            "budget": "/ˈbʌdʒ.ɪt/",
+            "social media": "/ˌsəʊ.ʃəl ˈmiː.di.ə/",
+            "celebrity": "/səˈleb.rə.ti/",
+            "publicity": "/pʌbˈlɪs.ə.ti/",
+            "flyer": "/ˈflaɪ.ər/",
+            "suggestion": "/səˈdʒes.tʃən/",
+            "discussion": "/dɪˈskʌʃ.ən/",
+            "colleague": "/ˈkɒl.iːɡ/",
+            "enquire": "/ɪnˈkwaɪər/",
+            "enquiry": "/ɪnˈkwaɪə.ri/",
+            "confirm": "/kənˈfɜːm/",
+            "available": "/əˈveɪ.lə.bəl/",
+            "reschedule": "/ˌriːˈʃed.juːl/",
+            "apologise": "/əˈpɒl.ə.dʒaɪz/",
+            "presentation": "/ˌprez.ənˈteɪ.ʃən/",
+            "experience": "/ɪkˈspɪə.ri.əns/",
+            "confident": "/ˈkɒn.fɪ.dənt/",
+            "manager": "/ˈmæn.ɪ.dʒər/",
+            "department": "/dɪˈpɑːt.mənt/",
+            "invoice": "/ˈɪn.vɔɪs/",
+            "receipt": "/rɪˈsiːt/",
+            "complaint": "/kəmˈpleɪnt/",
+            "solution": "/səˈluː.ʃən/",
+            "recommend": "/ˌrek.əˈmend/",
+            "attractive": "/əˈtræk.tɪv/",
+            "effective": "/ɪˈfek.tɪv/",
+            "popular": "/ˈpɒp.jə.lər/",
+            "expensive": "/ɪkˈspen.sɪv/",
+            "affordable": "/əˈfɔː.də.bəl/",
+            "environmentally": "/ɪnˌvaɪ.rənˈmen.təl.i/",
+            "friendly": "/ˈfrend.li/"
+        };
+
+        function generateBritishIPA(wordInput) {
+            const clean = String(wordInput || "").trim().toLowerCase();
+            if (!clean) return "/—/";
+            if (BRITISH_IPA_DICTIONARY[clean]) {
+                return BRITISH_IPA_DICTIONARY[clean];
+            }
+
+            // Multi-word phrase lookup
+            if (clean.includes(" ")) {
+                const parts = clean.split(/\s+/).map(w => {
+                    const found = BRITISH_IPA_DICTIONARY[w];
+                    return found ? found.replace(/\//g, "") : approximateWordIPA(w);
+                });
+                return `/${parts.join(" ")}/`;
+            }
+
+            return `/${approximateWordIPA(clean)}/`;
+        }
+
+        function approximateWordIPA(word) {
+            let s = word.toLowerCase().replace(/[^a-z'-]/g, "");
+            if (!s) return "—";
+            s = s
+                .replace(/tion$/, "ʃən")
+                .replace(/sion$/, "ʒən")
+                .replace(/ture$/, "tʃər")
+                .replace(/ough/, "ɔː")
+                .replace(/ight/, "aɪt")
+                .replace(/ph/g, "f")
+                .replace(/sh/g, "ʃ")
+                .replace(/ch/g, "tʃ")
+                .replace(/th/g, "θ")
+                .replace(/qu/g, "kw")
+                .replace(/ee/g, "iː")
+                .replace(/ea/g, "iː")
+                .replace(/oo/g, "uː")
+                .replace(/ou/g, "aʊ")
+                .replace(/ow/g, "əʊ")
+                .replace(/ai/g, "eɪ")
+                .replace(/ay/g, "eɪ")
+                .replace(/oi/g, "ɔɪ")
+                .replace(/oy/g, "ɔɪ")
+                .replace(/ar/g, "ɑː")
+                .replace(/or/g, "ɔː")
+                .replace(/er$/, "ər")
+                .replace(/c([eiy])/g, "s$1")
+                .replace(/c/g, "k")
+                .replace(/x/g, "ks")
+                .replace(/y$/, "i");
+            return s;
+        }
+
+        // =========================================================================
+        // 4. VEN2302 IA USEFUL PHRASES & EXPRESSIONS DATA (WITH CHINESE TRANSLATION)
+        // =========================================================================
+        const DEFAULT_IA_PHRASES = [
+            {
+                category: "1. Opening a Discussion",
+                phrase: "All right, everyone is here. Let’s start our discussion. We need to talk about how to promote our new product. Any ideas?",
+                chinese: "好了，大家都到齊了。我們開始討論吧。我們需要討論如何推廣我們的新產品。大家有什麼想法？",
+                note: "Use this to start the group interaction clearly. Remember to state the topic ('how to promote...') and invite your groupmates ('Any ideas?')."
+            },
+            {
+                category: "2. Making Suggestions",
+                phrase: "Maybe we could use social media because it is very popular among young people.",
+                chinese: "也許我們可以使用社交媒體，因為它在年輕人當中非常受歡迎。",
+                note: "Pattern: 'Maybe we could + [base verb] + because / since / as + it is / they are (adjective)...'"
+            },
+            {
+                category: "2. Making Suggestions",
+                phrase: "I think we should offer a student discount since it can attract more customers.",
+                chinese: "我認為我們應該提供學生折扣，因為這樣可以吸引更多顧客。",
+                note: "Pattern: 'I think we should + [base verb] + because / since / as + it can / we can (verb)...'"
+            },
+            {
+                category: "2. Making Suggestions",
+                phrase: "I would suggest setting up a booth at the mall as there will be many shoppers.",
+                chinese: "我建議在商場設立攤位，因為那裡會有很多購物者。",
+                note: "Notice that 'suggest' is followed by a gerund (-ing verb), e.g., 'I would suggest setting up...'"
+            },
+            {
+                category: "2. Making Suggestions",
+                phrase: "How about handing out free brochures because they are cheap to print?",
+                chinese: "派發免費宣傳冊子怎麼樣？因為印刷成本很低。",
+                note: "'How about...' and 'What about...' are followed by a noun or an -ing verb ('handing out')."
+            },
+            {
+                category: "2. Making Suggestions",
+                phrase: "Shall we invite a celebrity to promote the brand?",
+                chinese: "我們邀請一位名人來推廣這個品牌好嗎？",
+                note: "'Shall we + [base verb]...' is a polite question form to propose an idea to your group."
+            },
+            {
+                category: "2. Making Suggestions",
+                phrase: "It might be a good idea to give out cash vouchers because customers love free gifts.",
+                chinese: "派發現金優惠券可能是個好主意，因為顧客喜歡免費贈品。",
+                note: "Pattern: 'It might be a good idea to + [base verb] + reason clause.'"
+            },
+            {
+                category: "3. Responding (Agree √)",
+                phrase: "You’re right because social media reaches thousands of people quickly.",
+                chinese: "你說得對，因為社交媒體可以迅速接觸到成千上萬的人。",
+                note: "Always support your agreement with a clear reason using 'because' or 'since'."
+            },
+            {
+                category: "3. Responding (Agree √)",
+                phrase: "I agree with you since it can help us save a lot of money.",
+                chinese: "我同意你的看法，因為這可以幫我們節省很多錢。",
+                note: "'Since' works just like 'because' to explain why you support your classmate's suggestion."
+            },
+            {
+                category: "3. Responding (Agree √)",
+                phrase: "That’s a good idea because there will be more publicity for our company.",
+                chinese: "這是個好主意，因為這會為我們公司帶來更多宣傳曝光。",
+                note: "Use 'there will be + [noun phrase]' to describe a positive future result."
+            },
+            {
+                category: "4. Responding (Disagree X)",
+                phrase: "That’s true, but hiring a celebrity involves a very high cost.",
+                chinese: "這確實沒錯，但聘請名人涉及非常高的成本。",
+                note: "Polite disagreement: Acknowledge your classmate's point first ('That's true / I see your point'), then use 'but' to introduce the problem."
+            },
+            {
+                category: "4. Responding (Disagree X)",
+                phrase: "I see your point, but handing out flyers may not be environmentally friendly.",
+                chinese: "我明白你的觀點，但派發傳單可能不太環保。",
+                note: "Soften your disagreement with 'may not be' instead of sounding too direct."
+            },
+            {
+                category: "4. Responding (Disagree X)",
+                phrase: "I’m not sure about that because our budget is quite limited.",
+                chinese: "我對此不太確定，因為我們的預算相當有限。",
+                note: "A polite, natural way to express doubt while explaining the reason."
+            },
+            {
+                category: "5. Balanced View (X/√)",
+                phrase: "Although it is useful, it involves a high cost.",
+                chinese: "雖然它很有用，但它涉及高昂的成本。",
+                note: "Use 'Although + [positive point], [negative point]' (do NOT use 'but' in the same sentence when starting with 'Although')."
+            },
+            {
+                category: "5. Balanced View (X/√)",
+                phrase: "It is useful, but it involves a high cost.",
+                chinese: "它很有用，但涉及高昂的成本。",
+                note: "Alternative balanced structure using 'but' in the middle to contrast pros and cons."
+            },
+            {
+                category: "6. Concluding & Closing",
+                phrase: "Alright, it seems that most of us prefer this suggestion. Any other ideas?",
+                chinese: "好的，看來我們大多數人都傾向這個建議。還有其他想法嗎？",
+                note: "Use this to wrap up one idea before moving on to ask for another suggestion."
+            },
+            {
+                category: "6. Concluding & Closing",
+                phrase: "Okay. In that case, let’s choose social media and student discounts. Next, let’s talk about special offers to customers.",
+                chinese: "好的。既然如此，我們就選擇社交媒體和學生折扣吧。接下來，我們討論給顧客的特別優惠。",
+                note: "Summary & Transition: Summarize the two chosen ideas from Part A, then smoothly introduce Part B."
+            },
+            {
+                category: "6. Concluding & Closing",
+                phrase: "Alright, which one should we choose? Let’s go for that. Excellent!",
+                chinese: "好了，我們應該選哪一個呢？就選那個吧。太棒了！",
+                note: "Closing phrases to reach a final group decision politely and enthusiastically."
+            }
+        ];
+
+        let builderPhrases = [...DEFAULT_IA_PHRASES];
+        let activeBuilderCategory = "All";
+
+        // =========================================================================
+        // 5. INITIALIZATION & BRITISH VOICE SETUP
+        // =========================================================================
+        window.onload = function () {
+            initBritishVoice();
+            if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefined) {
+                window.speechSynthesis.onvoiceschanged = initBritishVoice;
+            }
+            initSpeechRecognition();
+            updateUI();
+            renderBuilderCategories();
+            renderBuilderPhrases();
+            renderTeacherPreviewTable();
+        };
+
+        function initBritishVoice() {
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices();
+            if (!voices || voices.length === 0) return;
+
+            // Prioritize authentic British English (en-GB) voices
+            britishVoice =
+                voices.find(v => v.lang === 'en-GB' && (v.name.includes('Daniel') || v.name.includes('Google UK English Male') || v.name.includes('Google UK English Female') || v.name.includes('Libby') || v.name.includes('Sonia'))) ||
+                voices.find(v => v.lang === 'en-GB') ||
+                voices.find(v => v.lang.startsWith('en-')) ||
+                voices[0];
+
+            const voiceNameEl = document.getElementById('selected-voice-name');
+            if (voiceNameEl && britishVoice) {
+                voiceNameEl.textContent = britishVoice.name.replace(/Microsoft |Google /g, '');
+            }
+        }
+
+        function speakText(text, rate = 1.0) {
+            if (!('speechSynthesis' in window)) {
+                showToast("Text-to-speech is not supported in this browser.", "warning");
+                return;
+            }
+            window.speechSynthesis.cancel();
+            stopAnyReplayAudio();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            if (!britishVoice) initBritishVoice();
+            if (britishVoice) {
+                utterance.voice = britishVoice;
+            }
+            utterance.lang = 'en-GB';
+            utterance.rate = rate;
+            utterance.pitch = 1.0;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function speakCurrentWord(rate = 1.0) {
+            const item = activeWordList[currentIndex];
+            if (item) speakText(item.word, rate);
+        }
+
+        function speakExampleSentence() {
+            const item = activeWordList[currentIndex];
+            if (item && item.example) speakText(item.example, 0.95);
+        }
+
+        function speakBuilderSentence(rate = 1.0) {
+            const text = document.getElementById('constructed-sentence-input').value.trim();
+            if (!text) {
+                showToast("Please type a discussion sentence first.", "warning");
+                document.getElementById('constructed-sentence-input').focus();
+                return;
+            }
+            speakText(text, rate);
+        }
+
+        // =========================================================================
+        // 6. SPEECH RECOGNITION & AUDIO RECORDING / REPLAY
+        // =========================================================================
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return;
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'en-GB';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 3;
+
+            recognition.onstart = () => {
+                isListening = true;
+                if (recognitionMode === 'practice') {
+                    const btn = document.getElementById('record-btn');
+                    btn.classList.add('mic-pulse', 'bg-rose-700');
+                    document.getElementById('record-text').textContent = "Listening...";
+                    document.getElementById('listening-indicator').classList.remove('hidden');
+                } else {
+                    const btn = document.getElementById('builder-record-btn');
+                    btn.classList.add('mic-pulse', 'bg-rose-700');
+                    document.getElementById('builder-record-text').textContent = "Listening...";
+                    document.getElementById('builder-listening-indicator').classList.remove('hidden');
+                }
+            };
+
+            recognition.onresult = (event) => {
+                const transcripts = [];
+                for (let i = 0; i < event.results[0].length; i++) {
+                    transcripts.push(event.results[0][i].transcript);
+                }
+                if (recognitionMode === 'practice') {
+                    evaluatePronunciation(transcripts);
+                } else {
+                    evaluateBuilderPronunciation(transcripts);
+                }
+            };
+
+            recognition.onerror = (event) => {
+                stopVoiceRecording();
+                if (event.error !== 'aborted') {
+                    showToast("Could not hear clearly. Please check your microphone and try again.", "warning");
+                }
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                stopVoiceRecording();
+
+                const pBtn = document.getElementById('record-btn');
+                if (pBtn) {
+                    pBtn.classList.remove('mic-pulse', 'bg-rose-700');
+                    document.getElementById('record-text').textContent = "Tap & Speak";
+                    document.getElementById('listening-indicator').classList.add('hidden');
+                }
+
+                const bBtn = document.getElementById('builder-record-btn');
+                if (bBtn) {
+                    bBtn.classList.remove('mic-pulse', 'bg-rose-700');
+                    document.getElementById('builder-record-text').textContent = "Tap & Speak Sentence";
+                    document.getElementById('builder-listening-indicator').classList.add('hidden');
+                }
+            };
+        }
+
+        function stopVoiceRecording() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                try {
+                    mediaRecorder.stop();
+                } catch (e) {
+                    console.warn(e);
+                }
+            }
+        }
+
+        function stopAnyReplayAudio() {
+            if (currentReplayAudio && !currentReplayAudio.paused) {
+                currentReplayAudio.pause();
+                currentReplayAudio.currentTime = 0;
+                const iconEl = document.getElementById('replay-icon');
+                const textEl = document.getElementById('replay-text');
+                if (iconEl) iconEl.className = "fa-solid fa-play";
+                if (textEl) textEl.textContent = "Replay My Voice";
+            }
+            if (currentBuilderReplayAudio && !currentBuilderReplayAudio.paused) {
+                currentBuilderReplayAudio.pause();
+                currentBuilderReplayAudio.currentTime = 0;
+                const bIcon = document.getElementById('builder-replay-icon');
+                const bText = document.getElementById('builder-replay-text');
+                if (bIcon) bIcon.className = "fa-solid fa-play";
+                if (bText) bText.textContent = "Replay My Voice";
+            }
+        }
+
+        // --- Practice Page Speech Check & Recording ---
+        function startSpeechCheck() {
+            if (!recognition) {
+                showToast("Speech recognition requires Chrome, Edge, or Safari. You can still use Listen!", "warning");
+                return;
+            }
+            if (isListening) {
+                recognition.stop();
+                stopVoiceRecording();
+                return;
+            }
+            recognitionMode = 'practice';
+            document.getElementById('feedback-box').classList.add('hidden');
+            const currentWordKey = activeWordList[currentIndex].word.toLowerCase();
+            startVoiceRecordingForWord(currentWordKey);
+
+            try {
+                recognition.start();
+            } catch (e) {
+                recognition.stop();
+                stopVoiceRecording();
+            }
+        }
+
+        async function startVoiceRecordingForWord(wordKey) {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                recordedAudioChunks = [];
+                mediaRecorder = new MediaRecorder(stream);
+
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) {
+                        recordedAudioChunks.push(e.data);
+                    }
+                };
+
+                mediaRecorder.onstop = () => {
+                    stream.getTracks().forEach(track => track.stop());
+                    if (recordedAudioChunks.length > 0) {
+                        const audioBlob = new Blob(recordedAudioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+                        if (recordedAudioUrls[wordKey]) {
+                            URL.revokeObjectURL(recordedAudioUrls[wordKey]);
+                        }
+                        recordedAudioUrls[wordKey] = URL.createObjectURL(audioBlob);
+                        updateReplayButtonVisibility();
+                    }
+                };
+
+                mediaRecorder.start();
+            } catch (err) {
+                console.warn("Microphone recording unavailable:", err);
+            }
+        }
+
+        function updateReplayButtonVisibility() {
+            const item = activeWordList[currentIndex];
+            const replayBtn = document.getElementById('replay-btn');
+            const iconEl = document.getElementById('replay-icon');
+            const textEl = document.getElementById('replay-text');
+            if (!item || !replayBtn) return;
+
+            const wordKey = item.word.toLowerCase();
+            if (recordedAudioUrls[wordKey]) {
+                replayBtn.classList.remove('hidden');
+                if (iconEl) iconEl.className = "fa-solid fa-play";
+                if (textEl) textEl.textContent = "Replay My Voice";
+            } else {
+                replayBtn.classList.add('hidden');
+            }
+        }
+
+        function replayRecordedAudio() {
+            const item = activeWordList[currentIndex];
+            if (!item) return;
+            const wordKey = item.word.toLowerCase();
+            const audioUrl = recordedAudioUrls[wordKey];
+
+            if (!audioUrl) {
+                showToast("No recorded audio found yet. Tap & Speak first!", "warning");
+                return;
+            }
+
+            window.speechSynthesis.cancel();
+            const iconEl = document.getElementById('replay-icon');
+            const textEl = document.getElementById('replay-text');
+
+            if (currentReplayAudio && !currentReplayAudio.paused) {
+                currentReplayAudio.pause();
+                currentReplayAudio.currentTime = 0;
+                if (iconEl) iconEl.className = "fa-solid fa-play";
+                if (textEl) textEl.textContent = "Replay My Voice";
+                return;
+            }
+
+            currentReplayAudio = new Audio(audioUrl);
+            if (iconEl) iconEl.className = "fa-solid fa-stop";
+            if (textEl) textEl.textContent = "Playing...";
+
+            currentReplayAudio.onended = () => {
+                if (iconEl) iconEl.className = "fa-solid fa-play";
+                if (textEl) textEl.textContent = "Replay My Voice";
+            };
+
+            currentReplayAudio.play().catch(() => {
+                if (iconEl) iconEl.className = "fa-solid fa-play";
+                if (textEl) textEl.textContent = "Replay My Voice";
+                showToast("Unable to play recorded audio.", "error");
+            });
+        }
+
+        function evaluatePronunciation(transcripts) {
+            stopVoiceRecording();
+            const item = activeWordList[currentIndex];
+            const target = item.word.toLowerCase().replace(/[^a-z\s'-]/g, '').trim();
+
+            let bestSimilarity = 0;
+            let bestHeard = transcripts[0] || "";
+
+            transcripts.forEach(t => {
+                const cleanHeard = t.toLowerCase().replace(/[^a-z\s'-]/g, '').trim();
+                const sim = calculateSimilarity(target, cleanHeard);
+                if (sim > bestSimilarity) {
+                    bestSimilarity = sim;
+                    bestHeard = t;
+                }
+            });
+
+            const accuracy = Math.round(bestSimilarity * 100);
+            const fbBox = document.getElementById('feedback-box');
+            const fbTitle = document.getElementById('feedback-title');
+            const fbDetail = document.getElementById('feedback-detail');
+            const fbScore = document.getElementById('feedback-score-pill');
+
+            fbBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-amber-50', 'border-amber-200', 'text-amber-900', 'bg-rose-50', 'border-rose-200', 'text-rose-900');
+            fbScore.classList.remove('bg-emerald-200', 'text-emerald-900', 'bg-amber-200', 'text-amber-900', 'bg-rose-200', 'text-rose-900');
+
+            const wordKey = item.word.toLowerCase();
+
+            if (accuracy >= 85) {
+                fbBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+                fbScore.classList.add('bg-emerald-200', 'text-emerald-900');
+                fbTitle.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5 text-emerald-600"></i>Excellent Pronunciation!`;
+                fbDetail.textContent = `Heard: "${bestHeard}" — Clear and accurate! (+10 pts)`;
+                fbScore.textContent = `${accuracy}% Match`;
+
+                if (!masteredSet.has(wordKey)) {
+                    masteredSet.add(wordKey);
+                    totalScore += 10;
+                    updateScoreUI();
+                }
+            } else if (accuracy >= 60) {
+                fbBox.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
+                fbScore.classList.add('bg-amber-200', 'text-amber-900');
+                fbTitle.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1.5 text-amber-600"></i>Close! Try Again for 85%+`;
+                fbDetail.textContent = `Heard: "${bestHeard}". Tap Listen (Slow) to check the syllable stress, then Replay My Voice to compare.`;
+                fbScore.textContent = `${accuracy}% Match`;
+
+                unfamiliarSet.add(wordKey);
+            } else {
+                fbBox.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+                fbScore.classList.add('bg-rose-200', 'text-rose-900');
+                fbTitle.innerHTML = `<i class="fa-solid fa-rotate-right mr-1.5 text-rose-600"></i>Needs More Practice`;
+                fbDetail.textContent = `Heard: "${bestHeard}". Saved to your Review list so you can practice it again.`;
+                fbScore.textContent = `${accuracy}% Match`;
+
+                unfamiliarSet.add(wordKey);
+            }
+
+            updateUI();
+        }
+
+        // --- Sentence Builder Speech Check & Recording ---
+        function startBuilderSpeechCheck() {
+            const text = document.getElementById('constructed-sentence-input').value.trim();
+            if (!text) {
+                showToast("Please type your discussion sentence first, then tap Speak.", "warning");
+                document.getElementById('constructed-sentence-input').focus();
+                return;
+            }
+            if (!recognition) {
+                showToast("Speech recognition requires Chrome, Edge, or Safari. You can still use Listen!", "warning");
+                return;
+            }
+            if (isListening) {
+                recognition.stop();
+                stopVoiceRecording();
+                return;
+            }
+            recognitionMode = 'builder';
+            document.getElementById('builder-feedback-box').classList.add('hidden');
+            startVoiceRecordingForBuilder();
+
+            try {
+                recognition.start();
+            } catch (e) {
+                recognition.stop();
+                stopVoiceRecording();
+            }
+        }
+
+        async function startVoiceRecordingForBuilder() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                recordedAudioChunks = [];
+                mediaRecorder = new MediaRecorder(stream);
+
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) {
+                        recordedAudioChunks.push(e.data);
+                    }
+                };
+
+                mediaRecorder.onstop = () => {
+                    stream.getTracks().forEach(track => track.stop());
+                    if (recordedAudioChunks.length > 0) {
+                        const audioBlob = new Blob(recordedAudioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+                        if (builderRecordedAudioUrl) {
+                            URL.revokeObjectURL(builderRecordedAudioUrl);
+                        }
+                        builderRecordedAudioUrl = URL.createObjectURL(audioBlob);
+                        const replayBtn = document.getElementById('builder-replay-btn');
+                        const iconEl = document.getElementById('builder-replay-icon');
+                        const textEl = document.getElementById('builder-replay-text');
+                        if (iconEl) iconEl.className = "fa-solid fa-play";
+                        if (textEl) textEl.textContent = "Replay My Voice";
+                        if (replayBtn) replayBtn.classList.remove('hidden');
+                    }
+                };
+
+                mediaRecorder.start();
+            } catch (err) {
+                console.warn("Audio recording unavailable:", err);
+            }
+        }
+
+        function replayBuilderRecordedAudio() {
+            if (!builderRecordedAudioUrl) {
+                showToast("No recorded sentence found yet. Tap & Speak Sentence first!", "warning");
+                return;
+            }
+            window.speechSynthesis.cancel();
+
+            const iconEl = document.getElementById('builder-replay-icon');
+            const textEl = document.getElementById('builder-replay-text');
+
+            if (currentBuilderReplayAudio && !currentBuilderReplayAudio.paused) {
+                currentBuilderReplayAudio.pause();
+                currentBuilderReplayAudio.currentTime = 0;
+                if (iconEl) iconEl.className = "fa-solid fa-play";
+                if (textEl) textEl.textContent = "Replay My Voice";
+                return;
+            }
+
+            currentBuilderReplayAudio = new Audio(builderRecordedAudioUrl);
+            if (iconEl) iconEl.className = "fa-solid fa-stop";
+            if (textEl) textEl.textContent = "Playing...";
+
+            currentBuilderReplayAudio.onended = () => {
+                if (iconEl) iconEl.className = "fa-solid fa-play";
+                if (textEl) textEl.textContent = "Replay My Voice";
+            };
+
+            currentBuilderReplayAudio.play().catch(() => {
+                if (iconEl) iconEl.className = "fa-solid fa-play";
+                if (textEl) textEl.textContent = "Replay My Voice";
+                showToast("Unable to play recorded audio.", "error");
+            });
+        }
+
+        function evaluateBuilderPronunciation(transcripts) {
+            stopVoiceRecording();
+            const targetRaw = document.getElementById('constructed-sentence-input').value.trim();
+            const target = targetRaw.toLowerCase().replace(/[^a-z\s'-]/g, '').replace(/\s+/g, ' ').trim();
+
+            let bestSimilarity = 0;
+            let bestHeard = transcripts[0] || "";
+
+            transcripts.forEach(t => {
+                const cleanHeard = t.toLowerCase().replace(/[^a-z\s'-]/g, '').replace(/\s+/g, ' ').trim();
+                const sim = calculateSimilarity(target, cleanHeard);
+                if (sim > bestSimilarity) {
+                    bestSimilarity = sim;
+                    bestHeard = t;
+                }
+            });
+
+            const accuracy = Math.round(bestSimilarity * 100);
+            const fbBox = document.getElementById('builder-feedback-box');
+            const fbTitle = document.getElementById('builder-feedback-title');
+            const fbDetail = document.getElementById('builder-feedback-detail');
+            const fbScore = document.getElementById('builder-feedback-score-pill');
+
+            fbBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-amber-50', 'border-amber-200', 'text-amber-900', 'bg-rose-50', 'border-rose-200', 'text-rose-900');
+            fbScore.classList.remove('bg-emerald-200', 'text-emerald-900', 'bg-amber-200', 'text-amber-900', 'bg-rose-200', 'text-rose-900');
+
+            if (accuracy >= 80) {
+                fbBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+                fbScore.classList.add('bg-emerald-200', 'text-emerald-900');
+                fbTitle.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5 text-emerald-600"></i>Fluent Discussion Delivery!`;
+                fbDetail.textContent = `Heard: "${bestHeard}" (+15 pts). Tap Replay My Voice to listen back to your fluency.`;
+                fbScore.textContent = `${accuracy}% Match`;
+                totalScore += 15;
+                updateScoreUI();
+            } else if (accuracy >= 55) {
+                fbBox.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
+                fbScore.classList.add('bg-amber-200', 'text-amber-900');
+                fbTitle.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1.5 text-amber-600"></i>Good Effort — Check Pacing &amp; Word Endings`;
+                fbDetail.textContent = `Heard: "${bestHeard}". Compare Replay My Voice with Listen (Slow) to refine clarity.`;
+                fbScore.textContent = `${accuracy}% Match`;
+            } else {
+                fbBox.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+                fbScore.classList.add('bg-rose-200', 'text-rose-900');
+                fbTitle.innerHTML = `<i class="fa-solid fa-rotate-right mr-1.5 text-rose-600"></i>Try Speaking Slower and Clearer`;
+                fbDetail.textContent = `Heard: "${bestHeard}". Listen to the model sentence first, then try again.`;
+                fbScore.textContent = `${accuracy}% Match`;
+            }
+        }
+
+        // Levenshtein-based string similarity helper
+        function calculateSimilarity(a, b) {
+            if (!a && !b) return 1;
+            if (!a || !b) return 0;
+            const matrix = Array.from({ length: a.length + 1 }, () => []);
+            for (let i = 0; i <= a.length; i++) matrix[i][0] = i;
+            for (let j = 0; j <= b.length; j++) matrix[0][j] = j;
+
+            for (let i = 1; i <= a.length; i++) {
+                for (let j = 1; j <= b.length; j++) {
+                    const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                    matrix[i][j] = Math.min(
+                        matrix[i - 1][j] + 1,
+                        matrix[i][j - 1] + 1,
+                        matrix[i - 1][j - 1] + cost
+                    );
+                }
+            }
+            const maxLen = Math.max(a.length, b.length);
+            return maxLen === 0 ? 1 : (maxLen - matrix[a.length][b.length]) / maxLen;
+        }
+
+        // =========================================================================
+        // 7. PRACTICE PAGE UI & SIDEBAR RENDERING
+        // =========================================================================
+        function updateUI() {
+            if (!activeWordList || activeWordList.length === 0) {
+                activeWordList = [...allVocabulary];
+                currentIndex = 0;
+            }
+            if (currentIndex >= activeWordList.length) currentIndex = 0;
+            if (currentIndex < 0) currentIndex = 0;
+
+            const item = activeWordList[currentIndex];
+            const wordKey = item.word.toLowerCase();
+
+            // Update Main Card Content
+            document.getElementById('display-word').textContent = item.word;
+            document.getElementById('display-chinese').textContent = item.chinese;
+            document.getElementById('display-ipa').textContent = item.ipa || generateBritishIPA(item.word);
+            document.getElementById('display-example').textContent = `"${item.example}"`;
+            document.getElementById('progress-counter').textContent = `Word ${currentIndex + 1} of ${activeWordList.length}`;
+            document.getElementById('sidebar-total-count').textContent = activeWordList.length;
+
+            // Update Status Pill & Bookmark Button
+            const statusPill = document.getElementById('word-status-pill');
+            if (masteredSet.has(wordKey)) {
+                statusPill.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
+                statusPill.innerHTML = `<i class="fa-solid fa-check mr-1"></i>Mastered`;
+            } else if (unfamiliarSet.has(wordKey)) {
+                statusPill.className = "px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800";
+                statusPill.innerHTML = `<i class="fa-solid fa-bookmark mr-1"></i>Unfamiliar`;
+            } else {
+                statusPill.className = "px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600";
+                statusPill.textContent = "Ready to practice";
+            }
+
+            const bmBtn = document.getElementById('bookmark-btn');
+            const bmIcon = document.getElementById('bookmark-icon');
+            const bmText = document.getElementById('bookmark-text');
+            if (unfamiliarSet.has(wordKey)) {
+                bmBtn.className = "px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs font-bold transition flex items-center gap-1.5";
+                bmIcon.className = "fa-solid fa-bookmark text-amber-600";
+                bmText.textContent = "Saved in Review";
+            } else {
+                bmBtn.className = "px-3.5 py-2 rounded-xl border border-slate-200 hover:border-amber-300 hover:bg-amber-50 text-slate-600 hover:text-amber-700 text-xs font-bold transition flex items-center gap-1.5";
+                bmIcon.className = "fa-regular fa-bookmark";
+                bmText.textContent = "Mark Unfamiliar";
+            }
+
+            // Update Replay Button Visibility for Current Word
+            updateReplayButtonVisibility();
+
+            // Pagination Buttons & Dots
+            document.getElementById('prev-btn').disabled = currentIndex === 0;
+            document.getElementById('next-btn').disabled = currentIndex === activeWordList.length - 1;
+
+            const dotsContainer = document.getElementById('dots-container');
+            dotsContainer.innerHTML = activeWordList.map((w, idx) => {
+                const active = idx === currentIndex;
+                return `<button onclick="jumpToWord(${idx})" class="h-2 rounded-full transition-all ${active ? 'w-6 bg-indigo-600' : 'w-2 bg-slate-300 hover:bg-slate-400'}" title="${escapeHtml(w.word)}"></button>`;
+            }).join('');
+
+            // Render Left-Hand Vocabulary Sidebar
+            renderVocabularySidebar();
+
+            // Sync Review Tab Badge & Grid
+            updateUnfamiliarBadgeAndGrid();
+        }
+
+        function renderVocabularySidebar() {
+            const container = document.getElementById('vocab-sidebar-list');
+            if (!container) return;
+
+            container.innerHTML = activeWordList.map((item, idx) => {
+                const isSelected = idx === currentIndex;
+                const key = item.word.toLowerCase();
+                const isMastered = masteredSet.has(key);
+                const isUnfamiliar = unfamiliarSet.has(key);
+
+                let statusIcon = '';
+                if (isMastered) {
+                    statusIcon = `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700">Mastered</span>`;
+                } else if (isUnfamiliar) {
+                    statusIcon = `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">Review</span>`;
+                }
+
+                return `
+                    <button onclick="jumpToWord(${idx})" class="w-full text-left p-3.5 rounded-2xl border transition-all flex items-start justify-between gap-2 ${
+                        isSelected
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/20'
+                            : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-200/80'
+                    }">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-extrabold ${isSelected ? 'text-indigo-200' : 'text-slate-400'}">${idx + 1}.</span>
+                                <span class="font-extrabold text-sm sm:text-base truncate">${escapeHtml(item.word)}</span>
+                            </div>
+                            <div class="mt-1 flex flex-wrap items-center gap-2">
+                                <span class="ipa-font text-xs ${isSelected ? 'text-indigo-100' : 'text-slate-500'}">${escapeHtml(item.ipa)}</span>
+                                <span class="text-xs font-bold ${isSelected ? 'text-amber-200' : 'text-indigo-600'}">${escapeHtml(item.chinese)}</span>
+                            </div>
+                        </div>
+                        <div class="shrink-0 mt-0.5">
+                            ${isSelected ? '<i class="fa-solid fa-volume-high text-white text-xs"></i>' : statusIcon}
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function jumpToWord(index) {
+            stopAnyReplayAudio();
+            currentIndex = index;
+            document.getElementById('feedback-box').classList.add('hidden');
+            updateUI();
+        }
+
+        function prevWord() {
+            if (currentIndex > 0) jumpToWord(currentIndex - 1);
+        }
+
+        function nextWord() {
+            if (currentIndex < activeWordList.length - 1) jumpToWord(currentIndex + 1);
+        }
+
+        function toggleUnfamiliarCurrent() {
+            const item = activeWordList[currentIndex];
+            if (!item) return;
+            const key = item.word.toLowerCase();
+            if (unfamiliarSet.has(key)) {
+                unfamiliarSet.delete(key);
+                showToast(`Removed "${item.word}" from Unfamiliar Review.`, "info");
+            } else {
+                unfamiliarSet.add(key);
+                showToast(`Saved "${item.word}" to Unfamiliar Review.`, "warning");
+            }
+            updateUI();
+        }
+
+        function updateScoreUI() {
+            document.getElementById('score-display').textContent = `${totalScore} pts`;
+            document.getElementById('score-display-mobile').textContent = `${totalScore} pts`;
+        }
+
+        // =========================================================================
+        // 8. UNFAMILIAR REVIEW TAB LOGIC
+        // =========================================================================
+        function updateUnfamiliarBadgeAndGrid() {
+            const badge = document.getElementById('unfamiliar-badge');
+            const emptyState = document.getElementById('unfamiliar-empty-state');
+            const grid = document.getElementById('unfamiliar-grid');
+            const drillBtn = document.getElementById('start-unfamiliar-drill-btn');
+
+            const unfamiliarItems = allVocabulary.filter(w => unfamiliarSet.has(w.word.toLowerCase()));
+            badge.textContent = unfamiliarItems.length;
+            drillBtn.disabled = unfamiliarItems.length === 0;
+
+            if (unfamiliarItems.length === 0) {
+                emptyState.classList.remove('hidden');
+                grid.innerHTML = '';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = unfamiliarItems.map(item => `
+                <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h4 class="text-lg font-extrabold text-slate-900">${escapeHtml(item.word)}</h4>
+                                <p class="text-sm font-bold text-indigo-600 mt-0.5">${escapeHtml(item.chinese)}</p>
+                            </div>
+                            <button onclick="removeUnfamiliarWord('${escapeQuotes(item.word)}')" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-xl hover:bg-rose-50 transition" title="Remove from Review">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                        <p class="ipa-font text-xs text-slate-500 mt-2 bg-slate-50 inline-block px-2.5 py-1 rounded-lg border border-slate-200/70">${escapeHtml(item.ipa)}</p>
+                        <p class="text-xs text-slate-600 mt-3 leading-relaxed">"${escapeHtml(item.example)}"</p>
+                    </div>
+                    <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                        <button onclick="speakText('${escapeQuotes(item.word)}', 1.0)" class="flex-1 py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-volume-high"></i>
+                            <span>Listen</span>
+                        </button>
+                        <button onclick="practiceSpecificWord('${escapeQuotes(item.word)}')" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-microphone"></i>
+                            <span>Practice</span>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function removeUnfamiliarWord(word) {
+            unfamiliarSet.delete(word.toLowerCase());
+            if (isUnfamiliarOnlyMode) {
+                const remaining = allVocabulary.filter(w => unfamiliarSet.has(w.word.toLowerCase()));
+                if (remaining.length === 0) {
+                    resetToAllWords();
+                    return;
+                }
+                activeWordList = remaining;
+                currentIndex = 0;
+            }
+            updateUI();
+        }
+
+        function practiceUnfamiliarOnly() {
+            const unfamiliarItems = allVocabulary.filter(w => unfamiliarSet.has(w.word.toLowerCase()));
+            if (unfamiliarItems.length === 0) return;
+
+            isUnfamiliarOnlyMode = true;
+            activeWordList = unfamiliarItems;
+            currentIndex = 0;
+            document.getElementById('active-module-badge').textContent = "Unfamiliar Review Drill";
+            document.getElementById('exit-review-mode-btn').classList.remove('hidden');
+            switchTab('practice');
+            updateUI();
+        }
+
+        function practiceSpecificWord(word) {
+            isUnfamiliarOnlyMode = false;
+            activeWordList = [...allVocabulary];
+            const idx = activeWordList.findIndex(w => w.word.toLowerCase() === word.toLowerCase());
+            currentIndex = idx >= 0 ? idx : 0;
+            document.getElementById('active-module-badge').textContent = "Workplace Vocabulary";
+            document.getElementById('exit-review-mode-btn').classList.add('hidden');
+            switchTab('practice');
+            updateUI();
+        }
+
+        function resetToAllWords() {
+            isUnfamiliarOnlyMode = false;
+            activeWordList = [...allVocabulary];
+            currentIndex = 0;
+            document.getElementById('active-module-badge').textContent = "Workplace Vocabulary";
+            document.getElementById('exit-review-mode-btn').classList.add('hidden');
+            updateUI();
+        }
+
+        // =========================================================================
+        // 9. TEACHER EXCEL / CSV IMPORT & TEMPLATE EXPORT
+        // =========================================================================
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const rows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+                    if (!rows || rows.length === 0) {
+                        showToast("The uploaded spreadsheet appears to be empty.", "error");
+                        return;
+                    }
+
+                    const parsedVocab = [];
+                    rows.forEach(row => {
+                        const keys = Object.keys(row);
+                        const engKey = keys.find(k => /english|vocab|word|term/i.test(k)) || keys[0];
+                        const chiKey = keys.find(k => /chinese|translation|meaning|中文|翻譯/i.test(k)) || keys[1];
+                        const exKey = keys.find(k => /example|sentence|例句/i.test(k));
+
+                        const wordVal = String(row[engKey] || "").trim();
+                        const chiVal = String(row[chiKey] || "").trim();
+                        const exVal = exKey ? String(row[exKey] || "").trim() : "";
+
+                        if (wordVal) {
+                            parsedVocab.push({
+                                word: wordVal,
+                                ipa: generateBritishIPA(wordVal),
+                                chinese: chiVal || "—",
+                                example: generateWorkplaceExample(wordVal, exVal, chiVal)
+                            });
+                        }
+                    });
+
+                    if (parsedVocab.length === 0) {
+                        showToast("No valid vocabulary rows found. Check your column headers.", "error");
+                        return;
+                    }
+
+                    allVocabulary = parsedVocab;
+                    activeWordList = [...allVocabulary];
+                    currentIndex = 0;
+                    isUnfamiliarOnlyMode = false;
+                    unfamiliarSet.clear();
+                    masteredSet.clear();
+                    recordedAudioUrls = {};
+
+                    document.getElementById('exit-review-mode-btn').classList.add('hidden');
+                    document.getElementById('active-module-badge').textContent = file.name.replace(/\.[^/.]+$/, "");
+
+                    updateUI();
+                    renderTeacherPreviewTable();
+                    showToast(`Successfully imported ${parsedVocab.length} words from "${file.name}"!`, "success");
+                    switchTab('practice');
+                } catch (err) {
+                    console.error(err);
+                    showToast("Error reading Excel/CSV file. Please ensure it is a valid spreadsheet.", "error");
+                } finally {
+                    event.target.value = "";
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function downloadSampleExcel() {
+            const sampleRows = [
+                { "English Vocabulary": "promotion", "Chinese Translation": "推廣 / 促銷" },
+                { "English Vocabulary": "discount", "Chinese Translation": "折扣" },
+                { "English Vocabulary": "brochure", "Chinese Translation": "宣傳冊子" },
+                { "English Vocabulary": "voucher", "Chinese Translation": "優惠券 / 代金券" },
+                { "English Vocabulary": "social media", "Chinese Translation": "社交媒體" },
+                { "English Vocabulary": "advertisement", "Chinese Translation": "廣告" },
+                { "English Vocabulary": "customer", "Chinese Translation": "顧客" },
+                { "English Vocabulary": "budget", "Chinese Translation": "預算" }
+            ];
+
+            const worksheet = XLSX.utils.json_to_sheet(sampleRows);
+            worksheet['!cols'] = [{ wch: 24 }, { wch: 24 }];
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Vocabulary List");
+            XLSX.writeFile(workbook, "English_Speaking_Studio_Template.xlsx");
+            showToast("Downloaded 2-column Excel template!", "success");
+        }
+
+        function renderTeacherPreviewTable() {
+            const tbody = document.getElementById('teacher-preview-tbody');
+            const countLabel = document.getElementById('teacher-preview-count');
+            if (!tbody) return;
+
+            countLabel.textContent = `${allVocabulary.length} words loaded`;
+            tbody.innerHTML = allVocabulary.map((item, idx) => `
+                <tr class="hover:bg-slate-50/80">
+                    <td class="py-3 px-4 font-bold text-slate-400 text-xs">${idx + 1}</td>
+                    <td class="py-3 px-4 font-extrabold text-slate-900">${escapeHtml(item.word)}</td>
+                    <td class="py-3 px-4 ipa-font text-xs text-slate-600">${escapeHtml(item.ipa)}</td>
+                    <td class="py-3 px-4 font-bold text-indigo-600">${escapeHtml(item.chinese)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600 max-w-md">
+                        <input
+                            type="text"
+                            value="${escapeHtml(item.example)}"
+                            onchange="updateVocabExample(${idx}, this.value)"
+                            class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 bg-white text-slate-700 text-xs font-medium outline-none transition"
+                            title="Edit example sentence"
+                        />
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateVocabExample(index, newExample) {
+            const trimmed = String(newExample || "").trim();
+            if (!trimmed || !allVocabulary[index]) return;
+            allVocabulary[index].example = trimmed;
+            const activeMatch = activeWordList.find(w => w.word === allVocabulary[index].word);
+            if (activeMatch) {
+                activeMatch.example = trimmed;
+            }
+            updateUI();
+            showToast("Updated example sentence!", "success");
+        }
+
+        // =========================================================================
+        // 10. SENTENCE BUILDER & DOCUMENT IMPORTER (PDF / WORD / EXCEL / TXT)
+        // =========================================================================
+        function renderBuilderCategories() {
+            const container = document.getElementById('builder-category-tabs');
+            if (!container) return;
+
+            const categories = ["All", ...new Set(builderPhrases.map(p => p.category))];
+            container.innerHTML = categories.map(cat => {
+                const active = cat === activeBuilderCategory;
+                return `
+                    <button onclick="selectBuilderCategory('${escapeQuotes(cat)}')" class="px-3.5 py-2 rounded-2xl text-xs font-bold transition whitespace-nowrap border ${
+                        active
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200'
+                    }">
+                        ${escapeHtml(cat)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectBuilderCategory(cat) {
+            activeBuilderCategory = cat;
+            renderBuilderCategories();
+            renderBuilderPhrases();
+        }
+
+        function renderBuilderPhrases() {
+            const container = document.getElementById('phrases-list-container');
+            const badge = document.getElementById('phrases-count-badge');
+            if (!container) return;
+
+            const filtered = activeBuilderCategory === "All"
+                ? builderPhrases
+                : builderPhrases.filter(p => p.category === activeBuilderCategory);
+
+            badge.textContent = filtered.length;
+
+            container.innerHTML = filtered.map((item, idx) => `
+                <div onclick="selectPhraseForGuidance(${idx})" class="cursor-pointer p-4 rounded-2xl border border-slate-200/90 hover:border-indigo-400 bg-white hover:bg-indigo-50/30 transition group">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">${escapeHtml(item.category)}</span>
+                        <button onclick="event.stopPropagation(); speakText('${escapeQuotes(item.phrase)}', 0.95)" class="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-xs font-bold transition flex items-center gap-1">
+                            <i class="fa-solid fa-volume-high"></i>
+                            <span>Listen</span>
+                        </button>
+                    </div>
+                    <p class="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">${escapeHtml(item.phrase)}</p>
+                    ${item.chinese ? `<p class="text-xs sm:text-sm font-bold text-indigo-600 mt-1.5 leading-snug">${escapeHtml(item.chinese)}</p>` : ''}
+                </div>
+            `).join('');
+        }
+
+        function selectPhraseForGuidance(filteredIdx) {
+            const filtered = activeBuilderCategory === "All"
+                ? builderPhrases
+                : builderPhrases.filter(p => p.category === activeBuilderCategory);
+
+            const item = filtered[filteredIdx];
+            if (!item) return;
+
+            document.getElementById('guidance-stage-title').textContent = item.category;
+            document.getElementById('guidance-tag').textContent = "Selected Pattern";
+
+            const chiEl = document.getElementById('guidance-chinese-text');
+            if (item.chinese) {
+                chiEl.textContent = `中文意思：${item.chinese}`;
+                chiEl.classList.remove('hidden');
+            } else {
+                chiEl.classList.add('hidden');
+            }
+
+            document.getElementById('guidance-note-text').textContent = item.note || "Read this pattern carefully and type your own customized discussion sentence in the box below.";
+        }
+
+        function clearBuilderInput() {
+            document.getElementById('constructed-sentence-input').value = "";
+            document.getElementById('builder-feedback-box').classList.add('hidden');
+            document.getElementById('constructed-sentence-input').focus();
+        }
+
+        function resetDefaultPhrases() {
+            builderPhrases = [...DEFAULT_IA_PHRASES];
+            activeBuilderCategory = "All";
+            document.getElementById('phrases-bank-title').textContent = "VEN2302 IA Expressions";
+            renderBuilderCategories();
+            renderBuilderPhrases();
+            showToast("Restored VEN2302 IA Useful Phrases & Expressions.", "info");
+        }
+
+        async function handlePhrasesFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const ext = file.name.split('.').pop().toLowerCase();
+
+            try {
+                let rawLines = [];
+
+                if (ext === 'pdf') {
+                    if (typeof pdfjsLib === 'undefined') {
+                        showToast("PDF parser is still loading. Please try again in a moment.", "warning");
+                        return;
+                    }
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                        const page = await pdf.getPage(pageNum);
+                        const content = await page.getTextContent();
+                        const pageText = content.items.map(item => item.str).join(' ');
+                        rawLines.push(...pageText.split(/\r?\n|(?<=[.?!:])\s+/));
+                    }
+                } else if (ext === 'docx') {
+                    if (typeof mammoth === 'undefined') {
+                        showToast("Word document parser is still loading. Please try again.", "warning");
+                        return;
+                    }
+                    const arrayBuffer = await file.arrayBuffer();
+                    const result = await mammoth.extractRawText({ arrayBuffer });
+                    rawLines = result.value.split(/\r?\n/);
+                } else if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const workbook = XLSX.read(new Uint8Array(arrayBuffer), { type: 'array' });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+                    rows.forEach(r => {
+                        if (Array.isArray(r) && r.length > 0) {
+                            const col1 = String(r[0] || '').trim();
+                            const col2 = String(r[1] || '').trim();
+                            if (col1 && col2) {
+                                rawLines.push(`${col1} ||| ${col2}`);
+                            } else if (col1) {
+                                rawLines.push(col1);
+                            }
+                        }
+                    });
+                } else {
+                    const text = await file.text();
+                    rawLines = text.split(/\r?\n/);
+                }
+
+                const parsed = parseRawLinesToPhrases(rawLines);
+                if (parsed.length === 0) {
+                    showToast("No phrases could be extracted from the uploaded file.", "error");
+                    return;
+                }
+
+                builderPhrases = parsed;
+                activeBuilderCategory = "All";
+                document.getElementById('phrases-bank-title').textContent = file.name.replace(/\.[^/.]+$/, "");
+                renderBuilderCategories();
+                renderBuilderPhrases();
+                showToast(`Imported ${parsed.length} expressions from "${file.name}"!`, "success");
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to parse the uploaded document.", "error");
+            } finally {
+                event.target.value = "";
+            }
+        }
+
+        function parseRawLinesToPhrases(lines) {
+            const results = [];
+            let currentCategory = "Imported Expressions";
+
+            lines.forEach(line => {
+                const raw = String(line || '').replace(/\|(?!\|\|)/g, ' ').replace(/\s+/g, ' ').trim();
+                if (!raw || raw.length < 3) return;
+                if (/^[√X/\s]+$/.test(raw)) return;
+
+                let phrasePart = raw;
+                let chinesePart = "";
+
+                if (raw.includes('|||')) {
+                    const parts = raw.split('|||');
+                    phrasePart = (parts[0] || '').trim();
+                    chinesePart = (parts[1] || '').trim();
+                } else {
+                    // Automatically separate inline Chinese translation if present at the end of a line
+                    const cjkMatch = raw.match(/^(.*?)([\u4e00-\u9fff][\u4e00-\u9fff\u3000-\u303f\uff00-\uffef\s、，。！？；：「」（）0-9a-zA-Z]*)$/);
+                    if (cjkMatch && cjkMatch[1].trim().length >= 3) {
+                        phrasePart = cjkMatch[1].trim();
+                        chinesePart = cjkMatch[2].trim();
+                    }
+                }
+
+                // Treat lines ending with ':' as section category headings
+                if (phrasePart.endsWith(':') && phrasePart.length < 70 && !chinesePart) {
+                    currentCategory = phrasePart.slice(0, -1).trim();
+                } else if (phrasePart) {
+                    const finalChinese = chinesePart || generateChineseTranslationForPhrase(phrasePart);
+                    results.push({
+                        category: currentCategory,
+                        phrase: phrasePart,
+                        chinese: finalChinese,
+                        note: `Stage: ${currentCategory}. Adapt this expression to fit your group's discussion point and explain your reason clearly.`
+                    });
+                }
+            });
+
+            return results;
+        }
+
+        // Automatic Traditional Chinese translation helper for imported documents without Chinese text
+        const PHRASE_TRANSLATION_RULES = [
+            { pattern: /all right,?\s*everyone is here/i, zh: "好了，大家都到齊了。" },
+            { pattern: /let['’]s start our discussion/i, zh: "我們開始討論吧。" },
+            { pattern: /we need to talk about\s*\/?\s*discuss how to promote/i, zh: "我們需要討論如何推廣……" },
+            { pattern: /any ideas\??/i, zh: "大家有什麼想法？" },
+            { pattern: /what other ideas do you have\??/i, zh: "你們還有什麼其他想法？" },
+            { pattern: /maybe we could/i, zh: "也許我們可以……" },
+            { pattern: /i think we should/i, zh: "我認為我們應該……" },
+            { pattern: /i would suggest/i, zh: "我建議……" },
+            { pattern: /how about/i, zh: "……怎麼樣？" },
+            { pattern: /what about/i, zh: "那麼……如何？" },
+            { pattern: /shall we/i, zh: "我們……好嗎？" },
+            { pattern: /it might be a good idea to/i, zh: "……可能是個好主意。" },
+            { pattern: /you['’]re right because/i, zh: "你說得對，因為……" },
+            { pattern: /i agree with you since/i, zh: "我同意你的看法，因為……" },
+            { pattern: /that['’]s a good idea because/i, zh: "這是個好主意，因為……" },
+            { pattern: /you have a point here because/i, zh: "這一點你說得有道理，因為……" },
+            { pattern: /you may have a point but/i, zh: "你說的也許有道理，但是……" },
+            { pattern: /that['’]s true,?\s*but/i, zh: "這確實沒錯，但是……" },
+            { pattern: /i see your point,?\s*but/i, zh: "我明白你的觀點，但是……" },
+            { pattern: /i see what you mean,?\s*but/i, zh: "我明白你的意思，但是……" },
+            { pattern: /it may not be a good idea because/i, zh: "這可能不是個好主意，因為……" },
+            { pattern: /i don['’]t think so because/i, zh: "我不這麼認為，因為……" },
+            { pattern: /i am not sure about that because|i['’]m not sure about that because/i, zh: "我對此不太確定，因為……" },
+            { pattern: /although it is useful,?\s*it involves high cost/i, zh: "雖然它很有用，但它涉及高昂的成本。" },
+            { pattern: /it is useful,?\s*but it involves high cost/i, zh: "它很有用，但涉及高昂的成本。" },
+            { pattern: /most of us.*prefer this suggestion/i, zh: "看來我們大多數人都（不）傾向這個建議。" },
+            { pattern: /in that case,?\s*let['’]s choose/i, zh: "既然如此，我們就選擇……" },
+            { pattern: /next,?\s*let['’]s talk about special offers to customers/i, zh: "接下來，我們討論給顧客的特別優惠。" },
+            { pattern: /which one should we choose\??/i, zh: "我們應該選哪一個呢？" },
+            { pattern: /let['’]s go for that/i, zh: "就選那個吧。" },
+            { pattern: /excellent!?/i, zh: "太棒了！" },
+            { pattern: /good idea!?/i, zh: "好主意！" },
+            { pattern: /no problem\.?/i, zh: "沒問題。" },
+            { pattern: /sure\.?/i, zh: "當然可以。" },
+            { pattern: /great!?/i, zh: "很好！" },
+            { pattern: /i agree\.?/i, zh: "我同意。" }
+        ];
+
+        function generateChineseTranslationForPhrase(phraseText) {
+            const clean = String(phraseText || '').trim();
+            if (!clean) return "";
+
+            // 1. Check exact match against built-in VEN2302 IA expressions
+            const exactBuiltIn = DEFAULT_IA_PHRASES.find(
+                p => p.phrase.toLowerCase().replace(/[’']/g, "'") === clean.toLowerCase().replace(/[’']/g, "'")
+            );
+            if (exactBuiltIn && exactBuiltIn.chinese) {
+                return exactBuiltIn.chinese;
+            }
+
+            // 2. Match common workplace discussion patterns (supports multi-sentence lines)
+            const matchedParts = [];
+            for (const rule of PHRASE_TRANSLATION_RULES) {
+                if (rule.pattern.test(clean)) {
+                    matchedParts.push(rule.zh);
+                }
+            }
+            if (matchedParts.length > 0) {
+                return [...new Set(matchedParts)].join(" ");
+            }
+
+            // 3. Construct intelligent Traditional Chinese translation from workplace keywords & grammar starters
+            const lower = clean.toLowerCase();
+            let prefix = "";
+            if (lower.startsWith("maybe we could")) prefix = "也許我們可以";
+            else if (lower.startsWith("i think we should")) prefix = "我認為我們應該";
+            else if (lower.startsWith("i would suggest") || lower.startsWith("i suggest")) prefix = "我建議";
+            else if (lower.startsWith("how about") || lower.startsWith("what about")) prefix = "關於";
+            else if (lower.startsWith("shall we")) prefix = "我們";
+            else if (lower.startsWith("it might be a good idea")) prefix = "這可能是個好主意：";
+            else if (lower.startsWith("because") || lower.startsWith("since") || lower.startsWith("as ")) prefix = "因為";
+            else if (lower.startsWith("although")) prefix = "雖然";
+            else if (lower.startsWith("let's") || lower.startsWith("let’s")) prefix = "讓我們";
+            else if (lower.startsWith("in my opinion")) prefix = "在我看來，";
+            else if (lower.startsWith("to conclude") || lower.startsWith("in conclusion")) prefix = "總括而言，";
+            else if (lower.startsWith("firstly") || lower.startsWith("first of all")) prefix = "首先，";
+            else if (lower.startsWith("secondly") || lower.startsWith("moreover") || lower.startsWith("besides")) prefix = "此外，";
+            else if (lower.startsWith("however")) prefix = "然而，";
+
+            const keywordMap = [
+                [/social media/i, "社交媒體"],
+                [/student discount|discount/i, "學生折扣／優惠"],
+                [/brochure/i, "宣傳冊子"],
+                [/voucher/i, "優惠券"],
+                [/flyer/i, "宣傳單張"],
+                [/celebrity/i, "名人代言"],
+                [/advertisement|advertising/i, "廣告宣傳"],
+                [/publicity/i, "公關宣傳"],
+                [/promote|promotion/i, "推廣活動"],
+                [/special offer/i, "特別優惠"],
+                [/customer/i, "顧客"],
+                [/budget/i, "預算"],
+                [/high cost|expensive/i, "高昂成本"],
+                [/popular/i, "受歡迎"],
+                [/attractive/i, "具吸引力"],
+                [/effective/i, "有效"],
+                [/useful/i, "實用"],
+                [/appointment/i, "預約"],
+                [/schedule/i, "時間表"],
+                [/presentation/i, "簡報演說"],
+                [/discussion/i, "小組討論"],
+                [/suggestion|idea/i, "建議／想法"],
+                [/agree/i, "同意"],
+                [/choose/i, "選擇"]
+            ];
+
+            const detectedTopics = [];
+            for (const [regex, zhTerm] of keywordMap) {
+                if (regex.test(clean)) detectedTopics.push(zhTerm);
+            }
+
+            if (prefix && detectedTopics.length > 0) {
+                return `${prefix}運用「${detectedTopics.join("、")}」來進行相關安排。`;
+            }
+            if (prefix) {
+                return `${prefix}在討論中表達此觀點與理由。`;
+            }
+            if (detectedTopics.length > 0) {
+                return `討論用語：涉及「${detectedTopics.join("、")}」的表達句式。`;
+            }
+            return `討論參考句式：「${clean}」`;
+        }
+
+        // =========================================================================
+        // 11. NAVIGATION & UTILITIES
+        // =========================================================================
+        function switchTab(tabName) {
+            stopAnyReplayAudio();
+            window.speechSynthesis.cancel();
+
+            const views = ['practice', 'builder', 'review', 'teacher'];
+            views.forEach(v => {
+                const viewEl = document.getElementById(`view-${v}`);
+                const tabEl = document.getElementById(`tab-${v}`);
+                if (viewEl) viewEl.classList.toggle('hidden', v !== tabName);
+                if (tabEl) {
+                    if (v === tabName) {
+                        tabEl.className = "tab-btn px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-indigo-700 shadow-sm whitespace-nowrap";
+                    } else {
+                        tabEl.className = "tab-btn px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-2 whitespace-nowrap";
+                    }
+                }
+            });
+
+            if (tabName === 'review') {
+                updateUnfamiliarBadgeAndGrid();
+            } else if (tabName === 'teacher') {
+                renderTeacherPreviewTable();
+            }
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const colors = {
+                success: "bg-emerald-900 text-white border-emerald-700",
+                warning: "bg-amber-900 text-white border-amber-700",
+                error: "bg-rose-900 text-white border-rose-700",
+                info: "bg-slate-900 text-white border-slate-700"
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2.5 transition-all ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function escapeQuotes(str) {
+            return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+    </script>
+</body>
+</html>
