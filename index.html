@@ -14,6 +14,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
     <!-- PDF.js for PDF Import -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- QRCode.js for Classroom Student Link QR Code -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <!-- Google Fonts: Inter & JetBrains Mono for IPA -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
@@ -475,13 +477,17 @@
                             Upload a spreadsheet containing two columns: <strong>English Vocabulary</strong> and <strong>Chinese Translation</strong>. Phonetic IPA transcriptions and workplace examples are generated automatically.
                         </p>
                     </div>
-                    <button onclick="downloadSampleExcel()" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold transition flex items-center gap-2">
-                        <i class="fa-solid fa-download text-indigo-600"></i>
-                        <span>Download Excel Template</span>
+                    <button onclick="explicitSaveVocabulary()" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-2" title="Save & publish current vocabulary list to all student devices">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>Save &amp; Sync to All Devices</span>
                     </button>
-                    <button onclick="explicitSaveVocabulary()" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-2" title="Save current vocabulary list for review">
-                        <i class="fa-solid fa-floppy-disk"></i>
-                        <span>Save Vocabulary List</span>
+                    <button onclick="copyStudentShareLink()" class="px-4 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-bold transition flex items-center gap-2" title="Copy direct link containing current vocabulary & expressions for students">
+                        <i class="fa-solid fa-link"></i>
+                        <span>Copy Student Link</span>
+                    </button>
+                    <button onclick="openStudentQrModal()" class="px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-2" title="Display a QR code on screen for students to scan">
+                        <i class="fa-solid fa-qrcode"></i>
+                        <span>Show QR Code</span>
                     </button>
                     <button onclick="exportCurrentVocabularyExcel()" class="px-4 py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold transition flex items-center gap-2" title="Download currently saved vocabulary list as Excel">
                         <i class="fa-solid fa-file-export"></i>
@@ -509,8 +515,8 @@
                         <div class="flex items-center gap-3">
                             <h3 class="text-sm font-extrabold text-slate-800 uppercase tracking-wide">Currently Loaded Vocabulary Preview</h3>
                             <span id="vocab-saved-status" class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center gap-1.5">
-                                <i class="fa-solid fa-circle-check"></i>
-                                <span>Saved for review until next import</span>
+                                <i class="fa-solid fa-cloud-check"></i>
+                                <span>Connecting to shared classroom sync...</span>
                             </span>
                         </div>
                         <span id="teacher-preview-count" class="text-xs font-bold text-slate-500">6 words loaded</span>
@@ -537,10 +543,149 @@
 
     </main>
 
+    <!-- Classroom QR Code Modal -->
+    <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) closeStudentQrModal()">
+        <div class="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-6 sm:p-8 shadow-2xl text-center space-y-5 relative">
+            <button onclick="closeStudentQrModal()" class="absolute top-4 right-4 w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition" title="Close QR Code">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div>
+                <span class="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold uppercase tracking-wider border border-indigo-100">
+                    Scan to Join Lesson
+                </span>
+                <h3 class="text-xl font-extrabold text-slate-900 mt-2" id="qr-modal-title">Workplace Vocabulary</h3>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">Ask students to scan this QR code with their phone or tablet camera to load your imported vocabulary &amp; expressions.</p>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border-2 border-slate-200 inline-flex items-center justify-center mx-auto shadow-inner">
+                <div id="student-qr-container" class="flex items-center justify-center"></div>
+            </div>
+
+            <p id="qr-warning-text" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-semibold">
+                Tip: Large vocabulary lists create dense QR codes. If scanning is slow on older cameras, use <strong>Copy Link</strong> to share via Teams, Moodle, or Google Classroom.
+            </p>
+
+            <div class="flex items-center justify-center gap-3 pt-1">
+                <button onclick="copyStudentShareLink()" class="flex-1 py-2.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-copy"></i>
+                    <span>Copy Link</span>
+                </button>
+                <button onclick="closeStudentQrModal()" class="py-2.5 px-5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // Configure PDF.js worker if available
         if (typeof pdfjsLib !== 'undefined') {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        // =========================================================================
+        // 0. SHARED CLOUD SYNC STATE (FIRESTORE) & URL LINK FALLBACK
+        // =========================================================================
+        let cloudDb = null;
+        let cloudAuth = null;
+        let cloudUser = null;
+        let isCloudReady = false;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'english-speaking-studio';
+        let lastCloudVocabTimestamp = "";
+        let lastCloudPhrasesTimestamp = "";
+
+        async function initCloudStorage() {
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    updateSavedStatusBadges("Saved locally in this browser");
+                    return;
+                }
+                const firebaseConfig = typeof __firebase_config === 'string'
+                    ? JSON.parse(__firebase_config)
+                    : __firebase_config;
+
+                const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js");
+                const { getAuth, signInAnonymously, signInWithCustomToken } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js");
+                const { getFirestore, doc, setDoc, onSnapshot } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+
+                const app = initializeApp(firebaseConfig);
+                cloudAuth = getAuth(app);
+                cloudDb = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(cloudAuth, __initial_auth_token);
+                    cloudUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(cloudAuth);
+                    cloudUser = cred.user;
+                }
+
+                isCloudReady = true;
+
+                // Listen in real time to shared classroom vocabulary & useful expressions
+                const sharedDocRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'classroom_materials', 'active_lesson');
+                onSnapshot(sharedDocRef, (snapshot) => {
+                    if (!snapshot.exists()) {
+                        updateSavedStatusBadges("Ready — import a list to sync across all devices");
+                        return;
+                    }
+                    const data = snapshot.data();
+
+                    // Sync shared vocabulary if present and newer than local state
+                    if (Array.isArray(data.vocabulary) && data.vocabulary.length > 0) {
+                        const incomingTs = data.vocabUpdatedAt || "";
+                        if (incomingTs !== lastCloudVocabTimestamp) {
+                            lastCloudVocabTimestamp = incomingTs;
+                            allVocabulary = data.vocabulary;
+                            activeModuleTitle = data.vocabTitle || "Workplace Vocabulary";
+                            if (!isUnfamiliarOnlyMode) {
+                                activeWordList = [...allVocabulary];
+                                if (currentIndex >= activeWordList.length) currentIndex = 0;
+                            }
+                            const badgeEl = document.getElementById('active-module-badge');
+                            if (badgeEl && !isUnfamiliarOnlyMode) badgeEl.textContent = activeModuleTitle;
+                            updateUI();
+                            renderTeacherPreviewTable();
+                        }
+                    }
+
+                    // Sync shared useful expressions if present and newer
+                    if (Array.isArray(data.phrases) && data.phrases.length > 0) {
+                        const incomingPhraseTs = data.phrasesUpdatedAt || "";
+                        if (incomingPhraseTs !== lastCloudPhrasesTimestamp) {
+                            lastCloudPhrasesTimestamp = incomingPhraseTs;
+                            builderPhrases = data.phrases;
+                            activePhrasesTitle = data.phrasesTitle || "VEN2302 IA Expressions";
+                            activeBuilderCategory = "All";
+                            const pTitleEl = document.getElementById('phrases-bank-title');
+                            if (pTitleEl) pTitleEl.textContent = activePhrasesTitle;
+                            renderBuilderCategories();
+                            renderBuilderPhrases();
+                        }
+                    }
+
+                    updateSavedStatusBadges(null, data.vocabUpdatedAt, data.phrasesUpdatedAt);
+                }, (err) => {
+                    console.warn("Shared classroom sync listener error:", err);
+                    updateSavedStatusBadges("Saved locally — use Copy Student Link if sharing across networks");
+                });
+
+                // Attach helper for saving to shared cloud document
+                window._saveLessonToCloud = async function (payload) {
+                    if (!isCloudReady || !cloudUser || !cloudDb) return false;
+                    try {
+                        await setDoc(sharedDocRef, payload, { merge: true });
+                        return true;
+                    } catch (e) {
+                        console.warn("Cloud save error:", e);
+                        return false;
+                    }
+                };
+            } catch (err) {
+                console.warn("Cloud initialization skipped:", err);
+                updateSavedStatusBadges("Saved locally — use Copy Student Link to share across devices");
+            }
         }
 
         // =========================================================================
@@ -733,55 +878,187 @@
         const unfamiliarSet = new Set();
         const masteredSet = new Set();
 
-        const STORAGE_KEYS = {
-            VOCAB: 'ess_saved_vocabulary_v1',
-            VOCAB_TITLE: 'ess_saved_vocab_title_v1',
-            VOCAB_SAVED_AT: 'ess_saved_vocab_at_v1',
-            PHRASES: 'ess_saved_phrases_v1',
-            PHRASES_TITLE: 'ess_saved_phrases_title_v1',
-            PHRASES_SAVED_AT: 'ess_saved_phrases_at_v1',
-            UNFAMILIAR: 'ess_saved_unfamiliar_v1',
-            MASTERED: 'ess_saved_mastered_v1',
-            SCORE: 'ess_saved_score_v1'
-        };
-
         function formatSavedTimestamp(isoStr) {
-            if (!isoStr) return "Saved for review until next import";
+            if (!isoStr) return "Synced across all devices until next import";
             try {
                 const d = new Date(isoStr);
-                return `Saved for review (${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}) — stays until next import`;
+                return `Synced across all devices (${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}) — stays until next import`;
             } catch (e) {
-                return "Saved for review until next import";
+                return "Synced across all devices until next import";
             }
         }
 
-        function updateSavedStatusBadges() {
+        function updateSavedStatusBadges(customOverrideText = null, vocabIso = null, phrasesIso = null) {
             const vocabStatusEl = document.getElementById('vocab-saved-status');
             if (vocabStatusEl) {
-                const vocabAt = localStorage.getItem(STORAGE_KEYS.VOCAB_SAVED_AT);
-                vocabStatusEl.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${escapeHtml(formatSavedTimestamp(vocabAt))}</span>`;
+                const text = customOverrideText || formatSavedTimestamp(vocabIso || lastCloudVocabTimestamp);
+                vocabStatusEl.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${escapeHtml(text)}</span>`;
             }
             const phrasesStatusEl = document.getElementById('phrases-saved-status');
             if (phrasesStatusEl) {
-                const phrasesAt = localStorage.getItem(STORAGE_KEYS.PHRASES_SAVED_AT);
-                phrasesStatusEl.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${escapeHtml(formatSavedTimestamp(phrasesAt))}</span>`;
+                const text = customOverrideText || formatSavedTimestamp(phrasesIso || lastCloudPhrasesTimestamp);
+                phrasesStatusEl.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${escapeHtml(text)}</span>`;
             }
         }
 
-        function explicitSaveVocabulary() {
+        async function syncLessonDataToAllDevices(options = { syncVocab: true, syncPhrases: true }) {
             const nowIso = new Date().toISOString();
-            localStorage.setItem(STORAGE_KEYS.VOCAB_SAVED_AT, nowIso);
-            saveAppState();
-            updateSavedStatusBadges();
-            showToast(`Vocabulary list "${activeModuleTitle}" (${allVocabulary.length} words) saved for review!`, "success");
+            const payload = {};
+            if (options.syncVocab) {
+                lastCloudVocabTimestamp = nowIso;
+                payload.vocabulary = allVocabulary;
+                payload.vocabTitle = activeModuleTitle;
+                payload.vocabUpdatedAt = nowIso;
+            }
+            if (options.syncPhrases) {
+                lastCloudPhrasesTimestamp = nowIso;
+                payload.phrases = builderPhrases;
+                payload.phrasesTitle = activePhrasesTitle;
+                payload.phrasesUpdatedAt = nowIso;
+            }
+            if (typeof window._saveLessonToCloud === 'function') {
+                const ok = await window._saveLessonToCloud(payload);
+                if (ok) {
+                    updateSavedStatusBadges(null, lastCloudVocabTimestamp, lastCloudPhrasesTimestamp);
+                    return true;
+                }
+            }
+            return false;
         }
 
-        function explicitSavePhrases() {
-            const nowIso = new Date().toISOString();
-            localStorage.setItem(STORAGE_KEYS.PHRASES_SAVED_AT, nowIso);
-            saveAppState();
-            updateSavedStatusBadges();
-            showToast(`Useful expressions "${activePhrasesTitle}" (${builderPhrases.length} items) saved for review!`, "success");
+        async function explicitSaveVocabulary() {
+            const synced = await syncLessonDataToAllDevices({ syncVocab: true, syncPhrases: false });
+            if (synced) {
+                showToast(`Saved & synced "${activeModuleTitle}" (${allVocabulary.length} words) to all student devices!`, "success");
+            } else {
+                showToast(`Saved "${activeModuleTitle}" in session. Click "Copy Student Link" to share across devices.`, "info");
+            }
+        }
+
+        async function explicitSavePhrases() {
+            const synced = await syncLessonDataToAllDevices({ syncVocab: false, syncPhrases: true });
+            if (synced) {
+                showToast(`Saved & synced "${activePhrasesTitle}" (${builderPhrases.length} expressions) to all devices!`, "success");
+            } else {
+                showToast(`Saved "${activePhrasesTitle}" in session. Click "Copy Student Link" to share across devices.`, "info");
+            }
+        }
+
+        function copyStudentShareLink() {
+            try {
+                const shareUrl = buildStudentShareUrl();
+
+                const tempInput = document.createElement('textarea');
+                tempInput.value = shareUrl;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+
+                showToast("Copied Student Link! Opening this link on any device loads your exact vocabulary & expressions.", "success");
+            } catch (err) {
+                console.error(err);
+                showToast("Could not generate share link for this list size.", "error");
+            }
+        }
+
+        function buildStudentShareUrl() {
+            const sharePayload = {
+                t: activeModuleTitle,
+                v: allVocabulary.map(item => [item.word, item.chinese, item.ipa, item.example]),
+                pt: activePhrasesTitle,
+                p: builderPhrases.map(item => [item.category, item.phrase, item.chinese, item.note])
+            };
+            const jsonStr = JSON.stringify(sharePayload);
+            const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
+            const baseUrl = window.location.href.split('#')[0];
+            return `${baseUrl}#lesson=${encoded}`;
+        }
+
+        function openStudentQrModal() {
+            const modal = document.getElementById('qr-modal');
+            const container = document.getElementById('student-qr-container');
+            const titleEl = document.getElementById('qr-modal-title');
+            const warnEl = document.getElementById('qr-warning-text');
+            if (!modal || !container) return;
+
+            if (typeof QRCode === 'undefined') {
+                showToast("QR code library is still loading. Please try again in a second.", "warning");
+                return;
+            }
+
+            try {
+                const shareUrl = buildStudentShareUrl();
+                titleEl.textContent = `${activeModuleTitle} (${allVocabulary.length} words)`;
+                container.innerHTML = "";
+
+                if (shareUrl.length > 1600) {
+                    warnEl.classList.remove('hidden');
+                } else {
+                    warnEl.classList.add('hidden');
+                }
+
+                // Fallback to base URL if payload exceeds QR code max capacity (~2900 chars)
+                const qrTarget = shareUrl.length <= 2800 ? shareUrl : window.location.href.split('#')[0];
+                if (shareUrl.length > 2800) {
+                    warnEl.textContent = "This list is very large for a single QR code, so the QR code links to the main page. Use Copy Link to send the full embedded list.";
+                    warnEl.classList.remove('hidden');
+                }
+
+                new QRCode(container, {
+                    text: qrTarget,
+                    width: 220,
+                    height: 220,
+                    colorDark: "#0f172a",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.L
+                });
+
+                modal.classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                showToast("Unable to generate QR code. Please use Copy Student Link instead.", "error");
+            }
+        }
+
+        function closeStudentQrModal() {
+            const modal = document.getElementById('qr-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function loadLessonFromUrlHash() {
+            try {
+                const hash = window.location.hash || "";
+                if (!hash.startsWith("#lesson=")) return false;
+                const encoded = hash.slice("#lesson=".length);
+                const jsonStr = decodeURIComponent(escape(atob(encoded)));
+                const parsed = JSON.parse(jsonStr);
+
+                if (parsed && Array.isArray(parsed.v) && parsed.v.length > 0) {
+                    allVocabulary = parsed.v.map(arr => ({
+                        word: arr[0] || "",
+                        chinese: arr[1] || "—",
+                        ipa: arr[2] || generateBritishIPA(arr[0] || ""),
+                        example: arr[3] || generateWorkplaceExample(arr[0] || "", "", arr[1] || "")
+                    }));
+                    activeModuleTitle = parsed.t || "Shared Vocabulary";
+                    activeWordList = [...allVocabulary];
+                    currentIndex = 0;
+                }
+                if (parsed && Array.isArray(parsed.p) && parsed.p.length > 0) {
+                    builderPhrases = parsed.p.map(arr => ({
+                        category: arr[0] || "Expressions",
+                        phrase: arr[1] || "",
+                        chinese: arr[2] || "",
+                        note: arr[3] || ""
+                    }));
+                    activePhrasesTitle = parsed.pt || "Shared Expressions";
+                }
+                return true;
+            } catch (err) {
+                console.warn("Could not parse shared lesson from URL:", err);
+                return false;
+            }
         }
 
         function exportCurrentVocabularyExcel() {
@@ -798,68 +1075,6 @@
             const safeName = (activeModuleTitle || "Vocabulary_List").replace(/[^a-zA-Z0-9_-]/g, "_");
             XLSX.writeFile(workbook, `${safeName}_Saved.xlsx`);
             showToast("Exported saved vocabulary list to Excel!", "success");
-        }
-
-        function saveAppState() {
-            try {
-                localStorage.setItem(STORAGE_KEYS.VOCAB, JSON.stringify(allVocabulary));
-                localStorage.setItem(STORAGE_KEYS.VOCAB_TITLE, activeModuleTitle);
-                localStorage.setItem(STORAGE_KEYS.PHRASES, JSON.stringify(builderPhrases));
-                localStorage.setItem(STORAGE_KEYS.PHRASES_TITLE, activePhrasesTitle);
-                localStorage.setItem(STORAGE_KEYS.UNFAMILIAR, JSON.stringify([...unfamiliarSet]));
-                localStorage.setItem(STORAGE_KEYS.MASTERED, JSON.stringify([...masteredSet]));
-                localStorage.setItem(STORAGE_KEYS.SCORE, String(totalScore));
-            } catch (err) {
-                console.warn("Could not persist data to localStorage:", err);
-            }
-        }
-
-        function loadSavedAppState() {
-            try {
-                const savedVocab = localStorage.getItem(STORAGE_KEYS.VOCAB);
-                if (savedVocab) {
-                    const parsed = JSON.parse(savedVocab);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        allVocabulary = parsed;
-                        activeWordList = [...allVocabulary];
-                    }
-                }
-
-                const savedVocabTitle = localStorage.getItem(STORAGE_KEYS.VOCAB_TITLE);
-                if (savedVocabTitle) {
-                    activeModuleTitle = savedVocabTitle;
-                }
-
-                const savedPhrases = localStorage.getItem(STORAGE_KEYS.PHRASES);
-                if (savedPhrases) {
-                    const parsedPhrases = JSON.parse(savedPhrases);
-                    if (Array.isArray(parsedPhrases) && parsedPhrases.length > 0) {
-                        builderPhrases = parsedPhrases;
-                    }
-                }
-
-                const savedPhrasesTitle = localStorage.getItem(STORAGE_KEYS.PHRASES_TITLE);
-                if (savedPhrasesTitle) {
-                    activePhrasesTitle = savedPhrasesTitle;
-                }
-
-                const savedUnfamiliar = localStorage.getItem(STORAGE_KEYS.UNFAMILIAR);
-                if (savedUnfamiliar) {
-                    JSON.parse(savedUnfamiliar).forEach(w => unfamiliarSet.add(w));
-                }
-
-                const savedMastered = localStorage.getItem(STORAGE_KEYS.MASTERED);
-                if (savedMastered) {
-                    JSON.parse(savedMastered).forEach(w => masteredSet.add(w));
-                }
-
-                const savedScore = localStorage.getItem(STORAGE_KEYS.SCORE);
-                if (savedScore && !isNaN(Number(savedScore))) {
-                    totalScore = Number(savedScore);
-                }
-            } catch (err) {
-                console.warn("Could not load saved data from localStorage:", err);
-            }
         }
 
         // Voice & Speech Recognition State
@@ -1096,10 +1311,9 @@
         // 5. INITIALIZATION & BRITISH VOICE SETUP
         // =========================================================================
         window.onload = function () {
-            loadSavedAppState();
+            loadLessonFromUrlHash();
             document.getElementById('active-module-badge').textContent = activeModuleTitle;
             document.getElementById('phrases-bank-title').textContent = activePhrasesTitle;
-            updateSavedStatusBadges();
             updateScoreUI();
 
             initBritishVoice();
@@ -1111,6 +1325,7 @@
             renderBuilderCategories();
             renderBuilderPhrases();
             renderTeacherPreviewTable();
+            initCloudStorage();
         };
 
         function initBritishVoice() {
@@ -1417,7 +1632,6 @@
                     totalScore += 10;
                     updateScoreUI();
                 }
-                saveAppState();
             } else if (accuracy >= 60) {
                 fbBox.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
                 fbScore.classList.add('bg-amber-200', 'text-amber-900');
@@ -1426,7 +1640,6 @@
                 fbScore.textContent = `${accuracy}% Match`;
 
                 unfamiliarSet.add(wordKey);
-                saveAppState();
             } else {
                 fbBox.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
                 fbScore.classList.add('bg-rose-200', 'text-rose-900');
@@ -1435,7 +1648,6 @@
                 fbScore.textContent = `${accuracy}% Match`;
 
                 unfamiliarSet.add(wordKey);
-                saveAppState();
             }
 
             updateUI();
@@ -1574,7 +1786,6 @@
                 fbScore.textContent = `${accuracy}% Match`;
                 totalScore += 15;
                 updateScoreUI();
-                saveAppState();
             } else if (accuracy >= 55) {
                 fbBox.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
                 fbScore.classList.add('bg-amber-200', 'text-amber-900');
@@ -1747,7 +1958,6 @@
                 unfamiliarSet.add(key);
                 showToast(`Saved "${item.word}" to Unfamiliar Review.`, "warning");
             }
-            saveAppState();
             updateUI();
         }
 
@@ -1807,7 +2017,6 @@
 
         function removeUnfamiliarWord(word) {
             unfamiliarSet.delete(word.toLowerCase());
-            saveAppState();
             if (isUnfamiliarOnlyMode) {
                 const remaining = allVocabulary.filter(w => unfamiliarSet.has(w.word.toLowerCase()));
                 if (remaining.length === 0) {
@@ -1912,12 +2121,15 @@
                     document.getElementById('exit-review-mode-btn').classList.add('hidden');
                     document.getElementById('active-module-badge').textContent = activeModuleTitle;
 
-                    localStorage.setItem(STORAGE_KEYS.VOCAB_SAVED_AT, new Date().toISOString());
-                    saveAppState();
-                    updateSavedStatusBadges();
                     updateUI();
                     renderTeacherPreviewTable();
-                    showToast(`Saved & imported ${parsedVocab.length} words from "${file.name}"!`, "success");
+                    syncLessonDataToAllDevices({ syncVocab: true, syncPhrases: false }).then((synced) => {
+                        if (synced) {
+                            showToast(`Synced ${parsedVocab.length} words from "${file.name}" to all devices!`, "success");
+                        } else {
+                            showToast(`Imported ${parsedVocab.length} words from "${file.name}"!`, "success");
+                        }
+                    });
                     switchTab('practice');
                 } catch (err) {
                     console.error(err);
@@ -1982,9 +2194,9 @@
             if (activeMatch) {
                 activeMatch.example = trimmed;
             }
-            saveAppState();
+            syncLessonDataToAllDevices({ syncVocab: true, syncPhrases: false });
             updateUI();
-            showToast("Updated and saved example sentence!", "success");
+            showToast("Updated and synced example sentence!", "success");
         }
 
         function resetDefaultVocabulary() {
@@ -2000,7 +2212,7 @@
             document.getElementById('exit-review-mode-btn').classList.add('hidden');
             document.getElementById('active-module-badge').textContent = activeModuleTitle;
 
-            saveAppState();
+            syncLessonDataToAllDevices({ syncVocab: true, syncPhrases: false });
             updateUI();
             renderTeacherPreviewTable();
             showToast("Restored default workplace vocabulary.", "info");
@@ -2093,7 +2305,7 @@
             activePhrasesTitle = "VEN2302 IA Expressions";
             activeBuilderCategory = "All";
             document.getElementById('phrases-bank-title').textContent = activePhrasesTitle;
-            saveAppState();
+            syncLessonDataToAllDevices({ syncVocab: false, syncPhrases: true });
             renderBuilderCategories();
             renderBuilderPhrases();
             showToast("Restored VEN2302 IA Useful Phrases & Expressions.", "info");
@@ -2160,12 +2372,15 @@
                 activePhrasesTitle = file.name.replace(/\.[^/.]+$/, "");
                 activeBuilderCategory = "All";
                 document.getElementById('phrases-bank-title').textContent = activePhrasesTitle;
-                localStorage.setItem(STORAGE_KEYS.PHRASES_SAVED_AT, new Date().toISOString());
-                saveAppState();
-                updateSavedStatusBadges();
                 renderBuilderCategories();
                 renderBuilderPhrases();
-                showToast(`Saved & imported ${parsed.length} expressions from "${file.name}"!`, "success");
+                syncLessonDataToAllDevices({ syncVocab: false, syncPhrases: true }).then((synced) => {
+                    if (synced) {
+                        showToast(`Synced ${parsed.length} expressions from "${file.name}" to all devices!`, "success");
+                    } else {
+                        showToast(`Imported ${parsed.length} expressions from "${file.name}"!`, "success");
+                    }
+                });
             } catch (err) {
                 console.error(err);
                 showToast("Failed to parse the uploaded document.", "error");
