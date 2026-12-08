@@ -1796,11 +1796,11 @@
                         </p>
                     </div>
                     <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
-                        <button onclick="speakBritishText('${escapeHtml(item.word).replace(/'/g, "\\'")}', 1.0)" class="flex-1 py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                        <button onclick="speakBritishText('${escapeJsSingleQuote(item.word)}', 1.0)" class="flex-1 py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-volume-high"></i>
                             <span>Listen</span>
                         </button>
-                        <button onclick="jumpToWordByName('${escapeHtml(item.word).replace(/'/g, "\\'")}')" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                        <button onclick="jumpToWordByName('${escapeJsSingleQuote(item.word)}')" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-microphone"></i>
                             <span>Practise</span>
                         </button>
@@ -1862,7 +1862,7 @@
                 const cls = active
                     ? "bg-indigo-600 text-white shadow-sm"
                     : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200";
-                return `<button onclick="selectBuilderCategory('${escapeHtml(cat).replace(/'/g, "\\'")}')" class="px-3.5 py-2 rounded-2xl text-xs font-bold transition whitespace-nowrap ${cls}">${escapeHtml(cat)}</button>`;
+                return `<button onclick="selectBuilderCategory('${escapeJsSingleQuote(cat)}')" class="px-3.5 py-2 rounded-2xl text-xs font-bold transition whitespace-nowrap ${cls}">${escapeHtml(cat)}</button>`;
             }).join('');
         }
 
@@ -1889,7 +1889,7 @@
                         <span class="px-2 py-0.5 rounded-lg bg-slate-100 group-hover:bg-indigo-100 text-slate-600 group-hover:text-indigo-700 text-[10px] font-extrabold uppercase tracking-wide">
                             ${escapeHtml(item.category)}
                         </span>
-                        <button onclick="event.stopPropagation(); speakBritishText('${escapeHtml(item.phrase).replace(/'/g, "\\'")}', 0.95)" class="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-[11px] font-bold transition flex items-center gap-1" title="Listen to expression">
+                        <button onclick="event.stopPropagation(); speakBritishText('${escapeJsSingleQuote(item.phrase)}', 0.95)" class="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-[11px] font-bold transition flex items-center gap-1" title="Listen to expression">
                             <i class="fa-solid fa-volume-high"></i>
                             <span>Listen</span>
                         </button>
@@ -2426,6 +2426,15 @@
                 .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;")
                 .replace(/'/g, "&#039;");
+        }
+
+        function escapeJsSingleQuote(str) {
+            return escapeHtml(
+                String(str || "")
+                    .replace(/\\/g, "\\\\")
+                    .replace(/'/g, "\\'")
+                    .replace(/\r?\n/g, " ")
+            );
         }
 
         function showToast(message, type = "info") {
