@@ -1266,14 +1266,28 @@
                 showToast("Text-to-speech is not supported in this browser.", "error");
                 return;
             }
+            const cleanText = String(text || "")
+                .replace(/\s*\/\s*/g, ". ")
+                .replace(/\s+/g, " ")
+                .trim();
+            if (!cleanText) return;
+
             window.speechSynthesis.cancel();
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'en-GB';
+            if (window.speechSynthesis.paused) {
+                window.speechSynthesis.resume();
+            }
+
+            // Keep a global reference to prevent garbage-collection cutoffs on longer sentences
+            window._activeUtterance = new SpeechSynthesisUtterance(cleanText);
+            window._activeUtterance.lang = 'en-GB';
             if (!selectedUKVoice) initBritishVoice();
-            if (selectedUKVoice) utterance.voice = selectedUKVoice;
-            utterance.rate = rate;
-            utterance.pitch = 1.0;
-            window.speechSynthesis.speak(utterance);
+            if (selectedUKVoice) window._activeUtterance.voice = selectedUKVoice;
+            window._activeUtterance.rate = rate;
+            window._activeUtterance.pitch = 1.0;
+
+            setTimeout(() => {
+                window.speechSynthesis.speak(window._activeUtterance);
+            }, 30);
         }
 
         // =========================================================================
@@ -1889,7 +1903,7 @@
                         <span class="px-2 py-0.5 rounded-lg bg-slate-100 group-hover:bg-indigo-100 text-slate-600 group-hover:text-indigo-700 text-[10px] font-extrabold uppercase tracking-wide">
                             ${escapeHtml(item.category)}
                         </span>
-                        <button onclick="event.stopPropagation(); speakBritishText('${escapeJsSingleQuote(item.phrase)}', 0.95)" class="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-[11px] font-bold transition flex items-center gap-1" title="Listen to expression">
+                        <button type="button" onclick="event.stopPropagation(); speakBuilderPhraseByIndex(${idx}, 0.95)" class="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-[11px] font-bold transition flex items-center gap-1" title="Listen to expression">
                             <i class="fa-solid fa-volume-high"></i>
                             <span>Listen</span>
                         </button>
@@ -1898,6 +1912,17 @@
                     <p class="text-xs font-semibold text-indigo-600 leading-snug">${escapeHtml(item.chinese || generateChineseTranslationForPhrase(item.phrase))}</p>
                 </div>
             `).join('');
+        }
+
+        function speakBuilderPhraseByIndex(filteredIdx, rate = 0.95) {
+            const filtered = activeBuilderCategory === "All"
+                ? builderPhrases
+                : builderPhrases.filter(p => p.category === activeBuilderCategory);
+            const item = filtered[filteredIdx];
+            if (item && item.phrase) {
+                selectPhraseForGuidance(filteredIdx);
+                speakBritishText(item.phrase, rate);
+            }
         }
 
         function selectPhraseForGuidance(filteredIdx) {
